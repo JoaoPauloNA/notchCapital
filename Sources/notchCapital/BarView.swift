@@ -91,7 +91,7 @@ struct BarView: View {
         .frame(width: Self.width, height: panelHeight, alignment: .topLeading)
         .background { backdrop.opacity(state.tab == .music ? 1 : 0) }
         .clipShape(shape)
-        .modifier(Glass(shape: shape, dim: 0))
+        .modifier(Glass(shape: shape, dim: 0, base: true))
         .overlay(alignment: .topTrailing) {
             RoundButton(symbol: "gearshape.fill", size: 32) { SettingsController.shared.show() }
                 .help(tr("Configurações", "Settings"))
@@ -115,7 +115,7 @@ struct BarView: View {
                     }
                 }
                 .padding(.horizontal, 10).frame(height: 26)
-                .modifier(Glass(shape: Capsule(), dim: 0))
+                .modifier(Glass(shape: Capsule(), dim: 0, base: true))
                 .contentShape(Capsule())
                 .onTapGesture { withAnimation(.smooth(duration: 0.45, extraBounce: 0.04)) { state.tab = .calendar } }
                 .help(tr("Abrir o Calendário", "Open Calendar"))
@@ -219,7 +219,7 @@ struct BarView: View {
             tabButton(.calendar, "calendar") { EmptyView() }
         }
         .padding(3)
-        .modifier(Glass(shape: Capsule(), dim: 0))
+        .modifier(Glass(shape: Capsule(), dim: 0, base: true))
     }
 
     private func tabButton<Extra: View>(_ tab: PanelTab, _ symbol: String, @ViewBuilder extra: () -> Extra) -> some View {
@@ -274,6 +274,13 @@ struct Glass<S: InsettableShape>: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let shape: S
     var dim: Double = 0.06
+    /// Superfícies grandes (painel, menu, abas): sem o desfoque da tela por trás,
+    /// o vidro claro some sobre páginas brancas — então escurece o fundo.
+    var base = false
+    @ObservedObject private var settings = Settings.shared
+    private var effDim: Double {
+        base && !(settings.blurEnabled && settings.hoverOpens) ? max(dim, 0.55) : dim
+    }
     func body(content: Content) -> some View {
         if #available(macOS 26, *) {
             if reduceTransparency {
@@ -281,7 +288,7 @@ struct Glass<S: InsettableShape>: ViewModifier {
             } else {
                 content.foregroundStyle(.white)
                     .glassEffect(.clear, in: shape)
-                    .background { shape.fill(.black.opacity(dim)) }
+                    .background { shape.fill(.black.opacity(effDim)) }
             }
         } else {
             content.foregroundStyle(.white).background { shape.fill(.ultraThinMaterial) }

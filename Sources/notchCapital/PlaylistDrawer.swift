@@ -25,7 +25,7 @@ struct PlaylistDrawer: View {
         .padding(16)
         .frame(width: BarView.width, height: Self.height, alignment: .topLeading)
         .clipShape(shape)
-        .modifier(Glass(shape: shape, dim: 0))
+        .modifier(Glass(shape: shape, dim: 0, base: true))
         .onAppear { api.loadIfNeeded() }
     }
 
