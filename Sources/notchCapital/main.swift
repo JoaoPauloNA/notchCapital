@@ -37,10 +37,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.ignoresMouseEvents = true
         panel.orderFrontRegardless()
 
-        monitors.append(NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in
+        monitors.append(NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in
             MainActor.assumeIsolated { self?.mouseMoved() }
         } as Any)
-        monitors.append(NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak self] e in
+        monitors.append(NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] e in
             MainActor.assumeIsolated { self?.mouseMoved() }
             return e
         } as Any)
@@ -75,8 +75,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             testMode = true
             state.tab = aba == "calendario" ? .calendar : .music
             if state.tab == .calendar { cal.startIfNeeded() }
-            panel.ignoresMouseEvents = false
             state.expanded = true
+            updateMousePassThrough(NSEvent.mouseLocation)
+            if ProcessInfo.processInfo.environment["NOTCH_TESTE_GAVETA"] != nil { state.drawerOpen = true }
         }
     }
 
@@ -100,8 +101,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             // Sem abrir por mouse, a barra fica sempre aberta (sem desfoque).
             hideWork?.cancel(); hideWork = nil
-            panel.ignoresMouseEvents = false
             state.expanded = true
+            updateMousePassThrough(NSEvent.mouseLocation)
+            if ProcessInfo.processInfo.environment["NOTCH_TESTE_GAVETA"] != nil { state.drawerOpen = true }
         }
         updateBlur()
     }
@@ -142,15 +144,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return [hz, bar, gap]
     }
 
+    /// Retângulo do que está visível agora (painel + menu + abas), sem folga.
+    var visibleRect: NSRect {
+        let h = BarView.visibleHeight(state)
+        return NSRect(x: panel.frame.minX, y: panel.frame.maxY - h, width: panel.frame.width, height: h)
+    }
+
+    /// A janela é maior que o painel (espaço para o menu de playlists). Fora do
+    /// que está visível ela deixa o mouse passar para os apps de baixo; antes,
+    /// essa área transparente segurava cliques e arrastos de outros apps.
+    func updateMousePassThrough(_ p: NSPoint) {
+        let inside = state.expanded && visibleRect.contains(p)
+        if panel.ignoresMouseEvents == inside { panel.ignoresMouseEvents = !inside }
+    }
+
     func mouseMoved() {
-        guard settings.hoverOpens, !testMode else { return }
         let p = NSEvent.mouseLocation
+        updateMousePassThrough(p)
+        guard settings.hoverOpens, !testMode else { return }
         let rects = state.expanded ? keepOpenRects : [hotZone]
         if rects.contains(where: { $0.contains(p) }) {
             hideWork?.cancel(); hideWork = nil
             if !state.expanded {
-                panel.ignoresMouseEvents = false
                 state.expanded = true
+                updateMousePassThrough(p)
             }
         } else if state.expanded, hideWork == nil {
             scheduleHide()

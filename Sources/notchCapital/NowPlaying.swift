@@ -50,7 +50,10 @@ final class ScriptRunner {
         try await withCheckedThrowingContinuation { cont in
             queue.async {
                 var info: NSDictionary?
-                guard let script = NSAppleScript(source: source) else {
+                // Limite de 4 s por pedido: se o Spotify/Music não responder, vira
+                // erro na tela em vez de segurar a fila (era o que travava o app).
+                let wrapped = "with timeout of 4 seconds\n" + source + "\nend timeout"
+                guard let script = NSAppleScript(source: wrapped) else {
                     cont.resume(throwing: ScriptError(code: -1, message: "Script inválido"))
                     return
                 }
@@ -184,7 +187,9 @@ final class NowPlaying: ObservableObject {
             }
             guard let image else { throw ScriptError(code: -4, message: "Capa em formato não reconhecido") }
             artwork = image
-            tint = image.averageColor
+            // A cor média é calculada fora da thread principal (imagem grande = engasgo).
+            let img = image
+            tint = await Task.detached(priority: .utility) { img.averageColor }.value
         } catch {
             artwork = nil; tint = nil
             errorText = "Capa: \(error)"

@@ -1,7 +1,6 @@
 import Foundation
 import CryptoKit
 import Network
-import Security
 import AppKit
 
 // MARK: modelos da Web API do Spotify
@@ -35,7 +34,7 @@ let likedPlaylist = SPPlaylist(id: "__liked__", name: "Músicas Curtidas", uri: 
 
 /// Login e leitura de playlists pela Web API oficial do Spotify.
 /// Login: Authorization Code + PKCE (sem senha de app guardada), retorno
-/// por uma porta local 127.0.0.1. O token de renovação fica no Chaves.
+/// por uma porta local 127.0.0.1. O token de renovação fica num arquivo 600.
 /// Sem fallback: qualquer erro aparece em `errorText`.
 @MainActor
 final class SpotifyAPI: ObservableObject {
@@ -231,22 +230,36 @@ extension Data {
     }
 }
 
-/// Token do Spotify guardado no Chaves (login).
+/// Token de renovação do Spotify guardado num arquivo só do usuário
+/// (permissão 600) em ~/Library/Application Support/notchCapital.
+/// Escolha do João: sem Chaves, para não pedir senha a cada build novo.
+@MainActor
 enum Keychain {
-    private static let service = "br.capital.notchCapital.spotify"
+    private static var dir: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("notchCapital", isDirectory: true)
+    }
+    private static func file(_ key: String) -> URL { dir.appendingPathComponent("spotify-\(key)") }
+
     static func set(_ key: String, _ value: String) {
-        delete(key)
-        SecItemAdd([kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: key,
-                    kSecValueData: Data(value.utf8)] as CFDictionary, nil)
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true,
+                                                    attributes: [.posixPermissions: 0o700])
+            let f = file(key)
+            try Data(value.utf8).write(to: f, options: .atomic)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: f.path)
+        } catch {
+            SpotifyAPI.shared.errorText = tr("Não salvou o login: ", "Could not save login: ") + error.localizedDescription
+        }
     }
     static func get(_ key: String) -> String? {
-        var out: AnyObject?
-        let st = SecItemCopyMatching([kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: key,
-                                      kSecReturnData: true, kSecMatchLimit: kSecMatchLimitOne] as CFDictionary, &out)
-        guard st == errSecSuccess, let d = out as? Data else { return nil }
+        guard let d = try? Data(contentsOf: file(key)) else { return nil }
         return String(data: d, encoding: .utf8)
     }
+    /// "Sair": move o arquivo para o Lixo (não apaga de vez).
     static func delete(_ key: String) {
-        SecItemDelete([kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: key] as CFDictionary)
+        let f = file(key)
+        guard FileManager.default.fileExists(atPath: f.path) else { return }
+        try? FileManager.default.trashItem(at: f, resultingItemURL: nil)
     }
 }

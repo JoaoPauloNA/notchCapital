@@ -80,26 +80,34 @@ final class CalendarStore: ObservableObject {
         return (0..<42).map { cal.date(byAdding: .day, value: $0, to: start)! }
     }
 
+    /// Busca no EventKit fora da thread principal e só publica o resultado nela.
     func reload() {
         guard access == .granted else { events = []; dots = [:]; return }
         let cal = Calendar.current
-        events = fetch(from: day, to: cal.date(byAdding: .day, value: 1, to: day)!)
-        let g = grid
-        var map: [Date: [Color]] = [:]
-        for e in fetch(from: g.first!, to: cal.date(byAdding: .day, value: 1, to: g.last!)!) {
-            var d = cal.startOfDay(for: e.start)
-            // Evento de vários dias marca cada dia.
-            while d < e.end && d <= g.last! {
-                if (map[d]?.count ?? 0) < 3 { map[d, default: []].append(e.color) }
-                d = cal.date(byAdding: .day, value: 1, to: d)!
+        let day = self.day, g = grid, store = self.store
+        Task {
+            let (dayEvs, monthEvs) = await Task.detached(priority: .userInitiated) { () -> ([EKEvent], [EKEvent]) in
+                let p1 = store.predicateForEvents(withStart: day, end: cal.date(byAdding: .day, value: 1, to: day)!, calendars: nil)
+                let p2 = store.predicateForEvents(withStart: g.first!, end: cal.date(byAdding: .day, value: 1, to: g.last!)!, calendars: nil)
+                return (store.events(matching: p1), store.events(matching: p2))
+            }.value
+            guard day == self.day else { return } // usuário já trocou de dia
+            events = map(dayEvs)
+            var m: [Date: [Color]] = [:]
+            for e in map(monthEvs) {
+                var d = cal.startOfDay(for: e.start)
+                // Evento de vários dias marca cada dia.
+                while d < e.end && d <= g.last! {
+                    if (m[d]?.count ?? 0) < 3 { m[d, default: []].append(e.color) }
+                    d = cal.date(byAdding: .day, value: 1, to: d)!
+                }
             }
+            dots = m
         }
-        dots = map
     }
 
-    private func fetch(from: Date, to: Date) -> [AgendaEvent] {
-        let p = store.predicateForEvents(withStart: from, end: to, calendars: nil)
-        return store.events(matching: p).map { e in
+    private func map(_ evs: [EKEvent]) -> [AgendaEvent] {
+        evs.map { e in
             AgendaEvent(id: (e.eventIdentifier ?? UUID().uuidString) + "\(e.startDate.timeIntervalSince1970)",
                         title: e.title ?? tr("(sem título)", "(untitled)"),
                         start: e.startDate, end: e.endDate, isAllDay: e.isAllDay,
