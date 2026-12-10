@@ -62,6 +62,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.image = NSImage(systemSymbolName: "music.note", accessibilityDescription: "notchCapital")
         buildMenu()
         SettingsController.shared.onOpen = { [weak self] in self?.closeNow() }
+        HotKey.shared.onPress = { [weak self] in self?.toggleByKey() }
+        // Esc fecha o notch aberto pelo atalho (Esc global não pede permissão só
+        // quando o painel é a janela-chave; fora dele, use o atalho de novo).
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            if e.keyCode == 53, let self, self.state.expanded, self.pinnedByKey { self.toggleByKey(); return nil }
+            return e
+        }
         settingsChanged()
         np.start()
         // Modo de teste: NOTCH_TESTE_ABA=calendario abre o painel fixo nessa aba (sem mouse).
@@ -116,11 +123,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     var lastLang: Lang?
     var testMode = false
+    /// Aberto pelo atalho: fica aberto até o atalho de novo, Esc, ou o mouse
+    /// entrar e sair do painel.
+    var pinnedByKey = false
+    var mouseVisitedPanel = false
+
+    func toggleByKey() {
+        if state.expanded {
+            pinnedByKey = false
+            hideWork?.cancel(); hideWork = nil
+            if settings.hoverOpens { state.expanded = false; panel.ignoresMouseEvents = true }
+        } else {
+            pinnedByKey = true; mouseVisitedPanel = false
+            hideWork?.cancel(); hideWork = nil
+            state.expanded = true
+            updateMousePassThrough(NSEvent.mouseLocation)
+        }
+        updateBlur()
+    }
     func settingsChanged() {
         if lastLang != settings.language { lastLang = settings.language; buildMenu() }
+        HotKey.shared.setEnabled(settings.hotkeyEnabled)
         place()
         if settings.hoverOpens {
-            if state.expanded, !keepOpenRects.contains(where: { $0.contains(NSEvent.mouseLocation) }) { scheduleHide() }
+            if state.expanded, !pinnedByKey, !keepOpenRects.contains(where: { $0.contains(NSEvent.mouseLocation) }) { scheduleHide() }
         } else {
             // Sem abrir por mouse, a barra fica sempre aberta (sem desfoque).
             hideWork?.cancel(); hideWork = nil
@@ -131,6 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func updateBlur() {
+        blur.onlyScreen = settings.blurOnlyNotchScreen ? notchScreen : nil
         blur.set(visible: state.expanded && settings.hoverOpens && settings.blurEnabled, amount: settings.blurAmount)
     }
 
@@ -184,6 +211,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let p = NSEvent.mouseLocation
         updateMousePassThrough(p)
         guard settings.hoverOpens, !testMode else { return }
+        if pinnedByKey {
+            // Aberto pelo atalho: só fecha depois que o mouse passou pelo painel e saiu.
+            if keepOpenRects.contains(where: { $0.contains(p) }) { mouseVisitedPanel = true; return }
+            if !mouseVisitedPanel { return }
+            pinnedByKey = false
+        }
         let rects = state.expanded ? keepOpenRects : [hotZone]
         if rects.contains(where: { $0.contains(p) }) {
             hideWork?.cancel(); hideWork = nil

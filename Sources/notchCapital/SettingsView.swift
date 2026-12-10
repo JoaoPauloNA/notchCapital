@@ -31,6 +31,12 @@ struct SettingsView: View {
                 row(tr("Abrir ao passar o mouse", "Open on hover")) {
                     Toggle("", isOn: $s.hoverOpens).toggleStyle(.switch).labelsHidden()
                 }
+                row(tr("Atalho ⌃⌥N para abrir", "⌃⌥N shortcut to open")) {
+                    Toggle("", isOn: $s.hotkeyEnabled).toggleStyle(.switch).labelsHidden()
+                }
+                if s.hotkeyEnabled, let e = HotKey.shared.error {
+                    Text(e).font(.caption).foregroundStyle(.orange)
+                }
                 row(tr("Atraso para fechar", "Close delay")) {
                     Segmented(options: [0.3, 0.6, 1.0], selection: $s.closeDelay) { String(format: "%.1f s", $0) }
                 }.disabled(!s.hoverOpens)
@@ -44,6 +50,11 @@ struct SettingsView: View {
             card(tr("Desfoque", "Blur"), "drop.halffull") {
                 row(tr("Desfocar a tela ao abrir", "Blur the screen when open")) {
                     Toggle("", isOn: $s.blurEnabled).toggleStyle(.switch).labelsHidden()
+                }
+                if NSScreen.screens.count > 1 {
+                    row(tr("Só na tela do notch", "Only on the notch screen")) {
+                        Toggle("", isOn: $s.blurOnlyNotchScreen).toggleStyle(.switch).labelsHidden()
+                    }
                 }
                 // Como o controle de Som da Central de Controle do macOS 27:
                 // ícone fraco, trilho com preenchimento branco, ícone forte e o valor.

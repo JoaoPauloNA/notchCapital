@@ -20,12 +20,17 @@ final class Settings: ObservableObject {
     @Published var blurEnabled: Bool { didSet { d.set(blurEnabled, forKey: "blurEnabled") } }
     /// 0 = só desfoque, 1 = desfoque bem escuro.
     @Published var blurAmount: Double { didSet { d.set(blurAmount, forKey: "blurAmount") } }
+    /// Desfocar só a tela do notch (útil com mais de um monitor).
+    @Published var blurOnlyNotchScreen: Bool { didSet { d.set(blurOnlyNotchScreen, forKey: "blurOnlyNotchScreen") } }
+    /// Atalho de teclado ⌃⌥N para abrir/fechar o notch.
+    @Published var hotkeyEnabled: Bool { didSet { d.set(hotkeyEnabled, forKey: "hotkeyEnabled") } }
     @Published var spotifyClientID: String { didSet { d.set(spotifyClientID, forKey: "spotifyClientID") } }
     @Published var launchError: String?
 
     init() {
         d.register(defaults: ["language": "pt", "hoverOpens": true, "closeDelay": 0.6, "screenName": "",
-                              "sourcePref": "auto", "showSourcePill": true, "blurEnabled": true, "blurAmount": 0.55])
+                              "sourcePref": "auto", "showSourcePill": true, "blurEnabled": true, "blurAmount": 0.55,
+                              "blurOnlyNotchScreen": false, "hotkeyEnabled": true])
         language = Lang(rawValue: d.string(forKey: "language") ?? "") ?? .pt
         hoverOpens = d.bool(forKey: "hoverOpens")
         closeDelay = d.double(forKey: "closeDelay")
@@ -34,6 +39,8 @@ final class Settings: ObservableObject {
         showSourcePill = d.bool(forKey: "showSourcePill")
         blurEnabled = d.bool(forKey: "blurEnabled")
         blurAmount = d.double(forKey: "blurAmount")
+        blurOnlyNotchScreen = d.bool(forKey: "blurOnlyNotchScreen")
+        hotkeyEnabled = d.bool(forKey: "hotkeyEnabled")
         spotifyClientID = d.string(forKey: "spotifyClientID") ?? ""
     }
 

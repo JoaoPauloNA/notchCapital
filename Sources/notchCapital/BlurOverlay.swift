@@ -7,6 +7,9 @@ final class BlurOverlay {
     static let shared = BlurOverlay()
     private var hidePreview: DispatchWorkItem?
     private var windows: [NSWindow] = []
+    /// Telas a desfocar (nil = todas). Definido pelo app conforme a opção.
+    var onlyScreen: NSScreen?
+    private var builtFor: [CGRect] = []
 
     func set(visible: Bool, amount: Double) {
         if visible { show(amount) } else { hide() }
@@ -15,8 +18,14 @@ final class BlurOverlay {
     private var dims: [NSView] = []
 
     private func show(_ amount: Double) {
+        let targets = onlyScreen.map { [$0] } ?? NSScreen.screens
+        if !windows.isEmpty, builtFor != targets.map(\.frame) {
+            // A opção mudou (ou um monitor entrou/saiu): refaz as janelas.
+            windows.forEach { $0.orderOut(nil) }; windows = []; dims = []
+        }
         if windows.isEmpty {
-            windows = NSScreen.screens.map { screen in
+            builtFor = targets.map(\.frame)
+            windows = targets.map { screen in
                 let w = NSWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
                 w.isOpaque = false; w.backgroundColor = .clear; w.hasShadow = false
                 w.ignoresMouseEvents = true; w.isReleasedWhenClosed = false
