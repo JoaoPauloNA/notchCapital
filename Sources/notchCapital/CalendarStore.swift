@@ -34,6 +34,8 @@ final class CalendarStore: ObservableObject {
     @Published var access: Access = .unknown
     @Published var day: Date = Calendar.current.startOfDay(for: Date())
     @Published var events: [AgendaEvent] = []
+    /// Reunião que começa em até 15 min (ou já está rolando) — aviso na aba Música.
+    @Published var upcoming: AgendaEvent?
     /// Mês mostrado na grade (primeiro dia do mês).
     @Published var month: Date = Calendar.current.dateInterval(of: .month, for: Date())!.start
     /// Cores dos eventos por dia do mês visível (para os pontinhos).
@@ -98,11 +100,14 @@ final class CalendarStore: ObservableObject {
         let cal = Calendar.current
         let day = self.day, g = grid, store = self.store
         Task {
-            let (dayEvs, monthEvs) = await Task.detached(priority: .userInitiated) { () -> ([EKEvent], [EKEvent]) in
+            let now = Date()
+            let (dayEvs, monthEvs, soonEvs) = await Task.detached(priority: .userInitiated) { () -> ([EKEvent], [EKEvent], [EKEvent]) in
+                let p3 = store.predicateForEvents(withStart: now.addingTimeInterval(-3600), end: now.addingTimeInterval(15 * 60), calendars: nil)
                 let p1 = store.predicateForEvents(withStart: day, end: cal.date(byAdding: .day, value: 1, to: day)!, calendars: nil)
                 let p2 = store.predicateForEvents(withStart: g.first!, end: cal.date(byAdding: .day, value: 1, to: g.last!)!, calendars: nil)
-                return (store.events(matching: p1), store.events(matching: p2))
+                return (store.events(matching: p1), store.events(matching: p2), store.events(matching: p3))
             }.value
+            upcoming = map(soonEvs).first { !$0.isAllDay && $0.end > now && $0.start <= now.addingTimeInterval(15 * 60) }
             guard day == self.day else { return } // usuário já trocou de dia
             events = map(dayEvs)
             var m: [Date: [Color]] = [:]

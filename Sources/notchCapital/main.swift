@@ -1,4 +1,5 @@
 import AppKit
+import EventKit
 import SwiftUI
 import Combine
 
@@ -71,6 +72,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         // Modo de teste: NOTCH_TESTE_ABA=calendario abre o painel fixo nessa aba (sem mouse).
+        // Com acesso já dado, o calendário roda desde o início para o aviso de
+        // reunião na aba Música. Sem acesso, não pede nada na abertura do app.
+        if EKEventStore.authorizationStatus(for: .event) == .fullAccess { cal.startIfNeeded() }
         if let aba = ProcessInfo.processInfo.environment["NOTCH_TESTE_ABA"] {
             testMode = true
             state.tab = aba == "calendario" ? .calendar : .music

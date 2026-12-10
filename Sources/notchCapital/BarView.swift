@@ -57,7 +57,11 @@ struct BarView: View {
                         .transition(.blurFade.combined(with: .move(edge: .top)))
                 }
             }
-            tabPill
+            HStack(spacing: 8) {
+                tabPill
+                if state.tab == .music { meetingChip }
+            }
+            .animation(.smooth(duration: 0.4), value: cal.upcoming?.id)
         }
         .frame(width: Self.width, height: Self.height, alignment: .top)
         .environment(\.colorScheme, .dark)
@@ -92,6 +96,31 @@ struct BarView: View {
             RoundButton(symbol: "gearshape.fill", size: 32) { SettingsController.shared.show() }
                 .help(tr("Configurações", "Settings"))
                 .padding(14)
+        }
+    }
+
+    /// Aviso de reunião próxima (até 15 min) no topo da aba Música.
+    @ViewBuilder private var meetingChip: some View {
+        if let e = cal.upcoming {
+            TimelineView(.periodic(from: .now, by: 30)) { ctx in
+                let live = e.start <= ctx.date
+                let mins = max(1, Int((e.start.timeIntervalSince(ctx.date) / 60).rounded(.up)))
+                HStack(spacing: 6) {
+                    Circle().fill(e.color).frame(width: 6, height: 6)
+                    Text(live ? tr("Agora: ", "Now: ") + e.title : tr("Em \(mins) min: ", "In \(mins) min: ") + e.title)
+                        .font(.system(size: 11, weight: .semibold)).lineLimit(1).frame(maxWidth: 170, alignment: .leading)
+                    if let j = e.joinURL {
+                        Button(tr("Entrar", "Join")) { NSWorkspace.shared.open(j) }
+                            .buttonStyle(.plain).font(.system(size: 11, weight: .bold)).foregroundStyle(.green)
+                    }
+                }
+                .padding(.horizontal, 10).frame(height: 26)
+                .modifier(Glass(shape: Capsule(), dim: 0))
+                .contentShape(Capsule())
+                .onTapGesture { withAnimation(.smooth(duration: 0.45, extraBounce: 0.04)) { state.tab = .calendar } }
+                .help(tr("Abrir o Calendário", "Open Calendar"))
+            }
+            .transition(.blurFade)
         }
     }
 
