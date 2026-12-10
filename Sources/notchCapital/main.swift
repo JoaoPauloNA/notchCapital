@@ -64,26 +64,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SettingsController.shared.onOpen = { [weak self] in self?.closeNow() }
         settingsChanged()
         np.start()
-        // Modo de teste: NOTCH_TESTE_PREVIA=0.8 abre as Configurações e mostra a prévia do desfoque.
-        if let v = ProcessInfo.processInfo.environment["NOTCH_TESTE_PREVIA"], let a = Double(v) {
+        // Modo de teste: NOTCH_TESTE_ABA=calendario abre o painel fixo nessa aba (sem mouse).
+        // Com acesso já dado, o calendário roda desde o início para o aviso de
+        // reunião na aba Música. Sem acesso, não pede nada na abertura do app.
+        if EKEventStore.authorizationStatus(for: .event) == .fullAccess { cal.startIfNeeded() }
+        #if NOTCH_TESTES
+        startTestHooks()
+        #endif
+    }
+
+    #if NOTCH_TESTES
+    /// Modos de teste — só existem no build de teste (`TESTE=1 bash build.sh`).
+    /// NOTCH_TESTE_PREVIA=0.8   abre as Configurações com a prévia do desfoque
+    /// NOTCH_TESTE_ABA=calendario|musica  painel fixo aberto nessa aba (sem mouse)
+    /// NOTCH_TESTE_GAVETA=1     abre também o menu de playlists
+    /// NOTCH_TESTE_REUNIAO=8    finge uma reunião daqui a N minutos (aviso)
+    private func startTestHooks() {
+        let env = ProcessInfo.processInfo.environment
+        if let v = env["NOTCH_TESTE_PREVIA"], let a = Double(v) {
             SettingsController.shared.show()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 MainActor.assumeIsolated { BlurOverlay.shared.preview(a, below: SettingsController.shared.window) }
             }
         }
-        // Modo de teste: NOTCH_TESTE_ABA=calendario abre o painel fixo nessa aba (sem mouse).
-        // Com acesso já dado, o calendário roda desde o início para o aviso de
-        // reunião na aba Música. Sem acesso, não pede nada na abertura do app.
-        if EKEventStore.authorizationStatus(for: .event) == .fullAccess { cal.startIfNeeded() }
-        if let aba = ProcessInfo.processInfo.environment["NOTCH_TESTE_ABA"] {
+        if let v = env["NOTCH_TESTE_REUNIAO"], let mins = Double(v) {
+            let s = Date().addingTimeInterval(mins * 60)
+            cal.upcoming = AgendaEvent(id: "teste", title: "Reunião de teste", start: s, end: s.addingTimeInterval(1800),
+                                       isAllDay: false, calendar: "Teste", color: .orange, location: nil,
+                                       joinURL: URL(string: "https://meet.google.com/teste"), notes: nil, link: nil, eventID: nil)
+        }
+        if let aba = env["NOTCH_TESTE_ABA"] {
             testMode = true
             state.tab = aba == "calendario" ? .calendar : .music
             if state.tab == .calendar { cal.startIfNeeded() }
             state.expanded = true
             updateMousePassThrough(NSEvent.mouseLocation)
-            if ProcessInfo.processInfo.environment["NOTCH_TESTE_GAVETA"] != nil { state.drawerOpen = true }
+            if env["NOTCH_TESTE_GAVETA"] != nil { state.drawerOpen = true }
         }
     }
+    #endif
 
     func buildMenu() {
         let menu = NSMenu()
@@ -107,7 +126,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             hideWork?.cancel(); hideWork = nil
             state.expanded = true
             updateMousePassThrough(NSEvent.mouseLocation)
-            if ProcessInfo.processInfo.environment["NOTCH_TESTE_GAVETA"] != nil { state.drawerOpen = true }
         }
         updateBlur()
     }

@@ -4,8 +4,11 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")" && pwd)"
 BUILD="$HOME/Library/Developer/notchCapital-build"
 OUT="$HOME/Applications/notchCapital-Teste/notchCapital.app"
-swift build -c release --package-path "$SRC" --scratch-path "$BUILD"
-BIN="$(swift build -c release --package-path "$SRC" --scratch-path "$BUILD" --show-bin-path)/notchCapital"
+# TESTE=1 bash build.sh  → inclui os modos de teste (NOTCH_TESTE_…). Sem isso, a versão normal não os tem.
+FLAGS=()
+if [ "${TESTE:-0}" = "1" ]; then FLAGS=(-Xswiftc -DNOTCH_TESTES); BUILD="$BUILD-testes"; echo "Build de TESTE (com modos de teste)"; fi
+swift build -c release --package-path "$SRC" --scratch-path "$BUILD" ${FLAGS[@]+"${FLAGS[@]}"}
+BIN="$(swift build -c release --package-path "$SRC" --scratch-path "$BUILD" ${FLAGS[@]+"${FLAGS[@]}"} --show-bin-path)/notchCapital"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$SRC/Resources/AppIcon.icns" "$OUT/Contents/Resources/AppIcon.icns"
 cp "$BIN" "$OUT/Contents/MacOS/notchCapital"
