@@ -1,5 +1,6 @@
 import EventKit
 import SwiftUI
+import AppKit
 
 struct AgendaEvent: Identifiable, Equatable {
     let id: String
@@ -11,6 +12,17 @@ struct AgendaEvent: Identifiable, Equatable {
     let color: Color
     let location: String?
     let joinURL: URL?
+    let notes: String?
+    let link: URL?
+    let eventID: String?
+
+    /// Abre o evento no app Calendário.
+    func openInCalendar() {
+        if let id = eventID?.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+           let u = URL(string: "ical://ekevent/\(id)?method=show&options=more"),
+           NSWorkspace.shared.open(u) { return }
+        NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Calendar.app"))
+    }
 }
 
 /// Lê o Calendário do macOS pelo EventKit (API pública). Sem acesso, mostra o
@@ -114,7 +126,9 @@ final class CalendarStore: ObservableObject {
                         calendar: e.calendar?.title ?? "",
                         color: Color(cgColor: e.calendar?.cgColor ?? CGColor(gray: 0.7, alpha: 1)),
                         location: e.location,
-                        joinURL: Self.joinURL([e.url?.absoluteString, e.location, e.notes]))
+                        joinURL: Self.joinURL([e.url?.absoluteString, e.location, e.notes]),
+                        notes: e.notes?.trimmingCharacters(in: .whitespacesAndNewlines),
+                        link: e.url, eventID: e.eventIdentifier)
         }.sorted { ($0.start, $0.end) < ($1.start, $1.end) }
     }
 

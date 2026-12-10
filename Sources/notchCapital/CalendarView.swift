@@ -6,6 +6,7 @@ struct CalendarView: View {
     @ObservedObject var cal: CalendarStore
     @ObservedObject var settings = Settings.shared
     private let accent = Color.green
+    @State private var openEvent: String?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
@@ -202,7 +203,7 @@ struct CalendarView: View {
         }.padding(.vertical, 3)
     }
 
-    private func eventRow(_ e: AgendaEvent, now: Date, isToday: Bool) -> some View {
+    @ViewBuilder private func eventRow(_ e: AgendaEvent, now: Date, isToday: Bool) -> some View {
         let past = isToday && e.end <= now
         let live = isToday && e.start <= now && e.end > now
         let right: String = {
@@ -211,7 +212,7 @@ struct CalendarView: View {
             if isToday { return tr("em ", "in ") + dur(e.start.timeIntervalSince(now)) }
             return dur(e.end.timeIntervalSince(e.start))
         }()
-        return HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(time(e.start)).font(.system(size: 12, weight: .bold).monospacedDigit())
                 Text(time(e.end)).font(.system(size: 9.5).monospacedDigit()).foregroundStyle(.white.opacity(0.5))
@@ -231,7 +232,35 @@ struct CalendarView: View {
                 .foregroundStyle(live ? accent : .white.opacity(0.55))
         }
         .padding(.vertical, 4)
-        .opacity(past ? 0.45 : 1)
+        .opacity(past && openEvent != e.id ? 0.45 : 1)
+        .contentShape(Rectangle())
+        .onTapGesture { withAnimation(.smooth(duration: 0.3)) { openEvent = openEvent == e.id ? nil : e.id } }
+        if openEvent == e.id { details(e).transition(.blurFade) }
+    }
+
+    /// Detalhes do evento (abre ao clicar na linha).
+    private func details(_ e: AgendaEvent) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let l = e.location, !l.isEmpty {
+                Label(l, systemImage: "mappin.and.ellipse").lineLimit(2)
+            }
+            if let n = e.notes, !n.isEmpty {
+                Text(n).lineLimit(4).foregroundStyle(.white.opacity(0.7))
+            }
+            HStack(spacing: 6) {
+                if let j = e.joinURL {
+                    Button(tr("Entrar", "Join")) { NSWorkspace.shared.open(j) }.buttonStyle(CapsuleGlassStyle())
+                } else if let u = e.link {
+                    Button(tr("Abrir link", "Open link")) { NSWorkspace.shared.open(u) }.buttonStyle(CapsuleGlassStyle())
+                }
+                Button(tr("Abrir no Calendário", "Open in Calendar")) { e.openInCalendar() }.buttonStyle(CapsuleGlassStyle())
+            }
+            .font(.system(size: 11, weight: .semibold))
+        }
+        .font(.system(size: 11))
+        .padding(10).padding(.leading, 48)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     /// "dezembro de 2026" → "Dezembro de 2026" (só a primeira letra).
