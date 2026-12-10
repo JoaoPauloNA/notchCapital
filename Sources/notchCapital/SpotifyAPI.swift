@@ -45,7 +45,7 @@ final class SpotifyAPI: ObservableObject {
 
     @Published var userName: String?
     @Published var signingIn = false
-    @Published var errorText: String?
+    @Published var errorText: String? { didSet { if let e = errorText { Self.log("erro: " + e) } } }
     @Published var playlists: [SPPlaylist] = []
     @Published var selected: SPPlaylist?
     @Published var tracks: [SPTrack] = []
@@ -83,6 +83,7 @@ final class SpotifyAPI: ObservableObject {
             return
         }
         signingIn = true
+        Self.log("login iniciado, porta \(Self.port) aberta")
         NSWorkspace.shared.open(c.url!)
     }
 
@@ -110,7 +111,18 @@ final class SpotifyAPI: ObservableObject {
         listener = l
     }
 
+    /// Registro simples para diagnosticar o login: ~/Library/Logs/notchCapital.log
+    nonisolated static func log(_ msg: String) {
+        let url = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Logs/notchCapital.log")
+        let line = "\(Date()) [spotify] \(msg)\n"
+        if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() }
+        else { try? Data(line.utf8).write(to: url) }
+    }
+
     private func handleCallback(_ request: String) {
+        Self.log("callback recebido: " + (request.split(separator: "\r\n").first.map(String.init)?
+            .replacingOccurrences(of: #"code=[^&\s]+"#, with: "code=…", options: .regularExpression) ?? "(vazio)"))
         guard let line = request.split(separator: "\r\n").first,
               let path = line.split(separator: " ").dropFirst().first,
               path.hasPrefix("/callback"),
@@ -125,6 +137,7 @@ final class SpotifyAPI: ObservableObject {
                 try await tokenRequest(["grant_type": "authorization_code", "code": code,
                                         "redirect_uri": Self.redirectURI, "client_id": clientID, "code_verifier": verifier])
                 signingIn = false
+                Self.log("token recebido e salvo")
                 await loadMe()
                 await loadPlaylists()
                 NSApp.activate(ignoringOtherApps: true)
