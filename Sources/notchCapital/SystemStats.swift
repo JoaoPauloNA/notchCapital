@@ -1,5 +1,6 @@
 import SwiftUI
 import Darwin
+import IOKit
 import IOKit.ps
 
 /// Telemetria básica do Mac por APIs públicas: CPU, memória, disco,
@@ -17,6 +18,8 @@ final class SystemStats: ObservableObject {
     @Published var thermal: ProcessInfo.ThermalState = .nominal
     @Published var battery: (level: Int, charging: Bool)?
     @Published var uptime: TimeInterval = 0
+    /// Na tomada: potência do carregador (W) e quanto entra na bateria agora (W).
+    @Published var power: (adapterW: Int, chargeW: Double?)?
 
     private var timer: Timer?
     private var lastTicks: [UInt32]?
@@ -37,6 +40,7 @@ final class SystemStats: ObservableObject {
         readDisk()
         thermal = ProcessInfo.processInfo.thermalState
         battery = readBattery()
+        power = readPower()
         uptime = ProcessInfo.processInfo.systemUptime
     }
 
@@ -85,6 +89,25 @@ final class SystemStats: ObservableObject {
         diskUsed = Double(total) - Double(free)
     }
 
+    /// Carregador pela API pública IOPS; potência de carga = tensão × corrente
+    /// da bateria (AppleSmartBattery no registro do IOKit). Sem tomada: nil.
+    private func readPower() -> (Int, Double?)? {
+        guard let a = IOPSCopyExternalPowerAdapterDetails()?.takeRetainedValue() as? [String: Any],
+              let w = a[kIOPSPowerAdapterWattsKey] as? Int else { return nil }
+        var charge: Double?
+        let svc = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        if svc != 0 {
+            defer { IOObjectRelease(svc) }
+            func num(_ k: String) -> Double? {
+                (IORegistryEntryCreateCFProperty(svc, k as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber)?.doubleValue
+            }
+            if let mv = num("Voltage"), let ma = num("Amperage") ?? num("InstantAmperage"), ma > 0 {
+                charge = mv * ma / 1_000_000
+            }
+        }
+        return (w, charge)
+    }
+
     private func readBattery() -> (Int, Bool)? {
         guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let list = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
@@ -122,6 +145,12 @@ struct SystemView: View {
                 if let b = s.battery {
                     Label("\(b.level)%" + (b.charging ? tr(" · carregando", " · charging") : ""),
                           systemImage: b.charging ? "battery.100.bolt" : "battery.75")
+                }
+                if let p = s.power {
+                    Label(tr("Na tomada · ", "Plugged in · ") + "\(p.adapterW) W"
+                          + (p.chargeW.map { tr(" · carregando a ", " · charging at ") + String(format: "%.0f W", $0) } ?? ""),
+                          systemImage: "powerplug.fill")
+                        .foregroundStyle(.green.opacity(0.9))
                 }
                 Label(tr("Ligado há ", "Up ") + uptimeText, systemImage: "clock")
                 Spacer()
