@@ -103,14 +103,19 @@ struct CalendarView: View {
         let ahead = timed.filter { $0.end > now }.count
         var summary = timed.isEmpty ? "" : "\(timed.count) " + (timed.count == 1 ? tr("compromisso", "event") : tr("compromissos", "events"))
         if isToday && !timed.isEmpty { summary += " · \(ahead) " + tr("pela frente", "ahead") }
-        return HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(isToday ? tr("Hoje", "Today") : firstUpper(cal.day.formatted(.dateTime.weekday(.wide).locale(locale))))
-                .font(.system(size: 22, weight: .semibold, design: .serif))
-            Text(cal.day.formatted(.dateTime.day().month(.abbreviated).locale(locale)))
-                .font(.system(size: 22, weight: .regular, design: .serif)).foregroundStyle(.white.opacity(0.55))
-            Text(summary).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
-            Spacer(minLength: 0)
+        return VStack(alignment: .leading, spacing: 1) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(isToday ? tr("Hoje", "Today") : firstUpper(cal.day.formatted(.dateTime.weekday(.wide).locale(locale))))
+                    .font(.system(size: 22, weight: .semibold, design: .serif))
+                Text(cal.day.formatted(.dateTime.day().month(.abbreviated).locale(locale)))
+                    .font(.system(size: 22, weight: .regular, design: .serif)).foregroundStyle(.white.opacity(0.55))
+            }
+            .lineLimit(1).minimumScaleFactor(0.7)
+            if !summary.isEmpty {
+                Text(summary).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.trailing, 40) // espaço da engrenagem
     }
 
@@ -239,13 +244,22 @@ struct CalendarView: View {
         if openEvent == e.id { details(e).transition(.blurFade) }
     }
 
+    /// Tira as linhas decorativas que o Google Meet/Teams põem nas notas (-::~:~::-).
+    private func cleanNotes(_ s: String?) -> String? {
+        guard let s else { return nil }
+        let lines = s.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { l in !l.isEmpty && !l.allSatisfy { "-:~_=*. ".contains($0) } }
+        let r = lines.joined(separator: "\n")
+        return r.isEmpty ? nil : r
+    }
+
     /// Detalhes do evento (abre ao clicar na linha).
     private func details(_ e: AgendaEvent) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if let l = e.location, !l.isEmpty {
                 Label(l, systemImage: "mappin.and.ellipse").lineLimit(2)
             }
-            if let n = e.notes, !n.isEmpty {
+            if let n = cleanNotes(e.notes) {
                 Text(n).lineLimit(4).foregroundStyle(.white.opacity(0.7))
             }
             HStack(spacing: 6) {
