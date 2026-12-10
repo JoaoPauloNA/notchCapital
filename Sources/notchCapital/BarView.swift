@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum PanelTab { case music, calendar }
+enum PanelTab: Int, CaseIterable { case music, calendar, system }
 
 final class NotchState: ObservableObject {
     @Published var expanded = false
@@ -35,17 +35,21 @@ struct BarView: View {
     static let width: CGFloat = 560
     static let musicHeight: CGFloat = 222
     static let calendarHeight: CGFloat = 300
+    static let systemHeight: CGFloat = 236
+    static func height(for t: PanelTab) -> CGFloat {
+        switch t { case .music: musicHeight; case .calendar: calendarHeight; case .system: systemHeight }
+    }
     /// A janela tem o tamanho do maior conjunto (música + menu de playlists);
     /// o que aparece muda de altura com animação.
     static let height: CGFloat = 222 + 10 + PlaylistDrawer.height + 12 + 34 + 8
 
     /// Altura visível agora (para o mouse "segurar aberto" só onde há conteúdo).
     static func visibleHeight(_ s: NotchState) -> CGFloat {
-        let panel = s.tab == .music ? musicHeight : calendarHeight
+        let panel = height(for: s.tab)
         let drawer = (s.tab == .music && s.drawerOpen) ? 10 + PlaylistDrawer.height : 0
         return panel + drawer + 12 + 34
     }
-    var panelHeight: CGFloat { state.tab == .music ? Self.musicHeight : Self.calendarHeight }
+    var panelHeight: CGFloat { Self.height(for: state.tab) }
     static let radius: CGFloat = 22
 
     var body: some View {
@@ -84,8 +88,10 @@ struct BarView: View {
         return ZStack(alignment: .topLeading) {
             if state.tab == .music {
                 musicContent(t).transition(.blurFade)
-            } else {
+            } else if state.tab == .calendar {
                 CalendarView(cal: cal).padding(22).transition(.blurFade)
+            } else {
+                SystemView().padding(22).transition(.blurFade)
             }
         }
         .frame(width: Self.width, height: panelHeight, alignment: .topLeading)
@@ -228,6 +234,7 @@ struct BarView: View {
                 }
             }
             tabButton(.calendar, "calendar") { EmptyView() }
+            tabButton(.system, "gauge.with.dots.needle.33percent") { EmptyView() }
         }
         .padding(3)
         .modifier(Glass(shape: Capsule(), dim: 0, base: true))
@@ -253,7 +260,7 @@ struct BarView: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .help(tab == .music ? tr("Música", "Music") : tr("Calendário", "Calendar"))
+        .help(tab == .music ? tr("Música", "Music") : tab == .calendar ? tr("Calendário", "Calendar") : tr("Sistema", "System"))
     }
 }
 

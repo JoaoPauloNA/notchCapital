@@ -116,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if let aba = env["NOTCH_TESTE_ABA"] {
             testMode = true
-            state.tab = aba == "calendario" ? .calendar : .music
+            state.tab = aba == "calendario" ? .calendar : aba == "sistema" ? .system : .music
             if state.tab == .calendar { cal.startIfNeeded() }
             state.expanded = true
             updateMousePassThrough(NSEvent.mouseLocation)
@@ -161,8 +161,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard abs(swipeX) > abs(swipeY) * 1.5 else { return false }
         if !swipeDone && abs(swipeX) > 60 {
             swipeDone = true
-            // Dedos para a esquerda = Calendário; para a direita = Música.
-            let target: PanelTab = swipeX < 0 ? .calendar : .music
+            // Dedos para a esquerda = próxima aba (Música → Calendário → Sistema);
+            // para a direita = aba anterior.
+            let i = state.tab.rawValue + (swipeX < 0 ? 1 : -1)
+            let target = PanelTab(rawValue: max(0, min(PanelTab.allCases.count - 1, i))) ?? state.tab
             if state.tab != target {
                 withAnimation(.smooth(duration: 0.45, extraBounce: 0.04)) { state.tab = target }
                 if target == .calendar { cal.startIfNeeded() }
