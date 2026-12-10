@@ -1,0 +1,195 @@
+import AppKit
+import SwiftUI
+import Combine
+
+final class NotchPanel: NSPanel {
+    /// Pode virar janela-chave (sem ativar o app) para a busca receber o teclado.
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let np = NowPlaying()
+    let state = NotchState()
+    let cal = CalendarStore()
+    let settings = Settings.shared
+    let blur = BlurOverlay.shared
+    var hideWork: DispatchWorkItem?
+    var monitors: [Any] = []
+    var bag = Set<AnyCancellable>()
+    var panel: NotchPanel!
+    var statusItem: NSStatusItem!
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        let host = NSHostingView(rootView: BarView(np: np, state: state, cal: cal))
+        let size = NSSize(width: BarView.width, height: BarView.height)
+        host.frame = NSRect(origin: .zero, size: size)
+        panel = NotchPanel(contentRect: NSRect(origin: .zero, size: size),
+                           styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1) // acima do desfoque
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        panel.contentView = host
+        place()
+        panel.ignoresMouseEvents = true
+        panel.orderFrontRegardless()
+
+        monitors.append(NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in
+            MainActor.assumeIsolated { self?.mouseMoved() }
+        } as Any)
+        monitors.append(NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak self] e in
+            MainActor.assumeIsolated { self?.mouseMoved() }
+            return e
+        } as Any)
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.place() }
+        }
+
+        // Reage às Configurações (o valor novo chega no próximo ciclo do runloop).
+        settings.objectWillChange.sink { [weak self] _ in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.settingsChanged() } }
+        }.store(in: &bag)
+        state.$expanded.removeDuplicates().sink { [weak self] _ in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.updateBlur() } }
+        }.store(in: &bag)
+
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.button?.image = NSImage(systemSymbolName: "music.note", accessibilityDescription: "notchCapital")
+        buildMenu()
+        SettingsController.shared.onOpen = { [weak self] in self?.closeNow() }
+        settingsChanged()
+        np.start()
+        // Modo de teste: NOTCH_TESTE_PREVIA=0.8 abre as Configurações e mostra a prévia do desfoque.
+        if let v = ProcessInfo.processInfo.environment["NOTCH_TESTE_PREVIA"], let a = Double(v) {
+            SettingsController.shared.show()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                MainActor.assumeIsolated { BlurOverlay.shared.preview(a, below: SettingsController.shared.window) }
+            }
+        }
+        // Modo de teste: NOTCH_TESTE_ABA=calendario abre o painel fixo nessa aba (sem mouse).
+        if let aba = ProcessInfo.processInfo.environment["NOTCH_TESTE_ABA"] {
+            testMode = true
+            state.tab = aba == "calendario" ? .calendar : .music
+            if state.tab == .calendar { cal.startIfNeeded() }
+            panel.ignoresMouseEvents = false
+            state.expanded = true
+        }
+    }
+
+    func buildMenu() {
+        let menu = NSMenu()
+        let cfg = menu.addItem(withTitle: tr("Configurações…", "Settings…"), action: #selector(openSettings), keyEquivalent: ",")
+        cfg.target = self
+        menu.addItem(.separator())
+        let q = menu.addItem(withTitle: tr("Sair do notchCapital", "Quit notchCapital"), action: #selector(quit), keyEquivalent: "q")
+        q.target = self
+        statusItem.menu = menu
+    }
+
+    var lastLang: Lang?
+    var testMode = false
+    func settingsChanged() {
+        if lastLang != settings.language { lastLang = settings.language; buildMenu() }
+        place()
+        if settings.hoverOpens {
+            if state.expanded, !keepOpenRects.contains(where: { $0.contains(NSEvent.mouseLocation) }) { scheduleHide() }
+        } else {
+            // Sem abrir por mouse, a barra fica sempre aberta (sem desfoque).
+            hideWork?.cancel(); hideWork = nil
+            panel.ignoresMouseEvents = false
+            state.expanded = true
+        }
+        updateBlur()
+    }
+
+    func updateBlur() {
+        blur.set(visible: state.expanded && settings.hoverOpens && settings.blurEnabled, amount: settings.blurAmount)
+    }
+
+    var notchScreen: NSScreen {
+        if !settings.screenName.isEmpty,
+           let s = NSScreen.screens.first(where: { $0.localizedName == settings.screenName }) { return s }
+        return NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main ?? NSScreen.screens[0]
+    }
+
+    /// Centraliza logo abaixo do notch (ou da barra de menus, em telas sem notch).
+    func place() {
+        let screen = notchScreen
+        let top = max(screen.safeAreaInsets.top, NSStatusBar.system.thickness)
+        let f = screen.frame
+        panel.setFrameOrigin(NSPoint(x: f.midX - BarView.width / 2,
+                                     y: f.maxY - top - 8 - BarView.height))
+    }
+
+    /// Zona sensível: a área do notch (um pouco mais larga) no topo da tela.
+    var hotZone: NSRect {
+        let s = notchScreen
+        let h = max(s.safeAreaInsets.top, NSStatusBar.system.thickness)
+        return NSRect(x: s.frame.midX - 130, y: s.frame.maxY - h, width: 260, height: h + 2)
+    }
+
+    /// Com a barra aberta, ela e o vão entre ela e o notch também seguram aberto.
+    var keepOpenRects: [NSRect] {
+        let hz = hotZone
+        let h = BarView.visibleHeight(state)
+        let bar = NSRect(x: panel.frame.minX, y: panel.frame.maxY - h, width: panel.frame.width, height: h)
+            .insetBy(dx: -6, dy: -6)
+        let gap = NSRect(x: hz.minX, y: bar.maxY, width: hz.width, height: hz.minY - bar.maxY + 2)
+        return [hz, bar, gap]
+    }
+
+    func mouseMoved() {
+        guard settings.hoverOpens, !testMode else { return }
+        let p = NSEvent.mouseLocation
+        let rects = state.expanded ? keepOpenRects : [hotZone]
+        if rects.contains(where: { $0.contains(p) }) {
+            hideWork?.cancel(); hideWork = nil
+            if !state.expanded {
+                panel.ignoresMouseEvents = false
+                state.expanded = true
+            }
+        } else if state.expanded, hideWork == nil {
+            scheduleHide()
+        }
+    }
+
+    func scheduleHide() {
+        guard hideWork == nil else { return }
+        // Atraso configurável antes de fechar, para não piscar.
+        let w = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.state.expanded = false
+                self.hideWork = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                    MainActor.assumeIsolated { if !self.state.expanded { self.panel.ignoresMouseEvents = true } }
+                }
+            }
+        }
+        hideWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + settings.closeDelay, execute: w)
+    }
+
+    /// Fecha já, sem atraso (usado ao abrir as Configurações).
+    func closeNow() {
+        guard settings.hoverOpens else { return }
+        hideWork?.cancel(); hideWork = nil
+        state.expanded = false
+        panel.ignoresMouseEvents = true
+    }
+
+    @objc func openSettings() { SettingsController.shared.show() }
+    @objc func quit() { NSApp.terminate(nil) }
+}
+
+MainActor.assumeIsolated {
+    let app = NSApplication.shared
+    let delegate = AppDelegate()
+    app.delegate = delegate
+    app.setActivationPolicy(.accessory)
+    app.run()
+}

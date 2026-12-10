@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>notchCapital Logo</title>
+  <desc>Logo vetorial do notchCapital — hub modular multifuncional em Liquid Glass ancorado no notch do macOS.</desc>
+  <defs>
+    <!-- Squircle Geometry Clip (Apple HIG 840x840) -->
+    <clipPath id="squircle-clip">
+      <path d="M 332,92 L 692,92 C 840,92 932,184 932,332 L 932,692 C 932,840 840,932 692,932 L 332,932 C 184,932 92,840 92,692 L 92,332 C 92,184 184,92 332,92 Z"/>
+    </clipPath>
+
+    <!-- Floating Modular Hub Panel Clip -->
+    <clipPath id="hub-clip">
+      <rect x="176" y="294" width="672" height="432" rx="96" ry="96"/>
+    </clipPath>
+
+    <!-- Individual Bento Tile Clips for Internal Specular Gloss -->
+    <clipPath id="tile-left-clip">
+      <rect x="218" y="336" width="280" height="348" rx="58" ry="58"/>
+    </clipPath>
+    <clipPath id="tile-top-right-clip">
+      <rect x="524" y="336" width="282" height="162" rx="48" ry="48"/>
+    </clipPath>
+    <clipPath id="tile-bot-mid-clip">
+      <rect x="524" y="524" width="128" height="160" rx="44" ry="44"/>
+    </clipPath>
+    <clipPath id="tile-bot-right-clip">
+      <rect x="678" y="524" width="128" height="160" rx="44" ry="44"/>
+    </clipPath>
+
+    <!-- Squircle Base Obsidian-Velvet Glass Gradients -->
+    <linearGradient id="bg-obsidian" x1="180" y1="92" x2="844" y2="932" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22123A"/>
+      <stop offset="30%" stop-color="#120924"/>
+      <stop offset="68%" stop-color="#080412"/>
+      <stop offset="100%" stop-color="#1A0B2E"/>
+    </linearGradient>
+
+    <radialGradient id="bg-core-depth" cx="512" cy="480" r="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#261242" stop-opacity="0.54"/>
+      <stop offset="56%" stop-color="#0E061C" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#04020A" stop-opacity="0.92"/>
+    </radialGradient>
+
+    <!-- Internal Glass Corner Caustics (Rose Coral, Iris Violet & Warm Peach) -->
+    <radialGradient id="caustic-top-left" cx="170" cy="155" r="295" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF548A" stop-opacity="0.38"/>
+      <stop offset="50%" stop-color="#C0267A" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#120924" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="caustic-bottom-left" cx="150" cy="870" r="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.52"/>
+      <stop offset="44%" stop-color="#6D28D9" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0E061C" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="caustic-bottom-right" cx="870" cy="865" r="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF6B7B" stop-opacity="0.48"/>
+      <stop offset="44%" stop-color="#D93678" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#0E061C" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Radiant Downward Glow Emerging from the Notch -->
+    <radialGradient id="notch-emitter-glow" cx="512" cy="252" r="295" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF6E9C" stop-opacity="0.48"/>
+      <stop offset="44%" stop-color="#A855F7" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0E061C" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Ambient Center Glow Behind Floating Hub -->
+    <radialGradient id="hub-ambient-glow" cx="512" cy="512" r="345" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF5C8D" stop-opacity="0.30"/>
+      <stop offset="50%" stop-color="#8B46FF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#080412" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Top Glass Dome Specular -->
+    <linearGradient id="glass-dome-grad" x1="480" y1="92" x2="520" y2="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD4E8" stop-opacity="0.32"/>
+      <stop offset="28%" stop-color="#D47BFF" stop-opacity="0.14"/>
+      <stop offset="72%" stop-color="#6D28D9" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#120924" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="top-crescent-gloss" x1="512" y1="100" x2="512" y2="195" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE8F4" stop-opacity="0.56"/>
+      <stop offset="45%" stop-color="#FF88B4" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#7C3AED" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Volumetric Glass Rim & Bevel Stroke Gradients -->
+    <linearGradient id="rim-outer-grad" x1="120" y1="100" x2="900" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF82B0"/>
+      <stop offset="28%" stop-color="#E0489A"/>
+      <stop offset="56%" stop-color="#8B46FF"/>
+      <stop offset="82%" stop-color="#C846E0"/>
+      <stop offset="100%" stop-color="#FF7C6B"/>
+    </linearGradient>
+
+    <linearGradient id="rim-inner-grad" x1="140" y1="96" x2="884" y2="928" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD6E8" stop-opacity="0.90"/>
+      <stop offset="28%" stop-color="#FF6CA8" stop-opacity="0.64"/>
+      <stop offset="56%" stop-color="#7B3FE4" stop-opacity="0.40"/>
+      <stop offset="82%" stop-color="#C855F7" stop-opacity="0.56"/>
+      <stop offset="100%" stop-color="#FFA694" stop-opacity="0.82"/>
+    </linearGradient>
+
+    <linearGradient id="rim-bottom-glow" x1="100" y1="924" x2="780" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C07BFF" stop-opacity="0.90"/>
+      <stop offset="38%" stop-color="#9333EA" stop-opacity="0.68"/>
+      <stop offset="74%" stop-color="#E0489A" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#FF8A75" stop-opacity="0.66"/>
+    </linearGradient>
+
+    <!-- Top MacBook Notch Gradients -->
+    <linearGradient id="notch-body-grad" x1="512" y1="105" x2="512" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#05030B"/>
+      <stop offset="72%" stop-color="#0D071A"/>
+      <stop offset="100%" stop-color="#1B0F30"/>
+    </linearGradient>
+
+    <linearGradient id="notch-edge-grad" x1="340" y1="240" x2="684" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF78A8" stop-opacity="0.30"/>
+      <stop offset="50%" stop-color="#FFE4F2" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#C07BFF" stop-opacity="0.30"/>
+    </linearGradient>
+
+    <!-- Floating Hub Shell Gradients -->
+    <linearGradient id="hub-glass-fill" x1="176" y1="294" x2="848" y2="726" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34194E" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#180C2E" stop-opacity="0.70"/>
+      <stop offset="100%" stop-color="#24103B" stop-opacity="0.74"/>
+    </linearGradient>
+
+    <linearGradient id="hub-top-sheen" x1="512" y1="294" x2="512" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#FFD8EC" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="hub-rim-grad" x1="512" y1="294" x2="512" y2="726" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE6F2" stop-opacity="0.76"/>
+      <stop offset="35%" stop-color="#FF8CC0" stop-opacity="0.34"/>
+      <stop offset="72%" stop-color="#A855F7" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#FFD0E6" stop-opacity="0.46"/>
+    </linearGradient>
+
+    <!-- Bento Tile 1: Left Primary Hub Crystal (Rose-Coral to Magenta) -->
+    <linearGradient id="tile-rose-grad" x1="218" y1="336" x2="498" y2="684" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF74A4"/>
+      <stop offset="48%" stop-color="#EE3E86"/>
+      <stop offset="100%" stop-color="#9A24B8"/>
+    </linearGradient>
+
+    <!-- Bento Tile 2: Top-Right Controls Crystal (Iris-Violet to Lavender) -->
+    <linearGradient id="tile-violet-grad" x1="524" y1="336" x2="806" y2="498" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B07CFF"/>
+      <stop offset="55%" stop-color="#7B3FE4"/>
+      <stop offset="100%" stop-color="#4F26B8"/>
+    </linearGradient>
+
+    <!-- Bento Tile 3: Bottom-Mid Utility/Shelf Crystal (Warm Coral-Amber to Gold) -->
+    <linearGradient id="tile-amber-grad" x1="524" y1="524" x2="652" y2="684" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFB470"/>
+      <stop offset="55%" stop-color="#FF785A"/>
+      <stop offset="100%" stop-color="#D93D6B"/>
+    </linearGradient>
+
+    <!-- Bento Tile 4: Bottom-Right Live Media/Pulse Crystal (Seafoam-Aqua to Cyan) -->
+    <linearGradient id="tile-aqua-grad" x1="678" y1="524" x2="806" y2="684" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5CFCE0"/>
+      <stop offset="55%" stop-color="#18C8C4"/>
+      <stop offset="100%" stop-color="#0E88B8"/>
+    </linearGradient>
+
+    <!-- Reusable Tile Top Glass Gloss -->
+    <linearGradient id="tile-gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.42"/>
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Subtle White Crystal Glyph Gradient -->
+    <linearGradient id="glyph-white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFF0F7"/>
+    </linearGradient>
+
+    <!-- Lower Grab/Dock Capsule Gradients -->
+    <linearGradient id="dock-pill-fill" x1="402" y1="766" x2="622" y2="812" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#381D56" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#1C0E34" stop-opacity="0.78"/>
+    </linearGradient>
+
+    <linearGradient id="dock-pill-rim" x1="512" y1="766" x2="512" y2="812" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE4F2" stop-opacity="0.64"/>
+      <stop offset="100%" stop-color="#C07BFF" stop-opacity="0.34"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft Layered External Shadow (Pure Vector, Transparent Margin Preserved) -->
+  <g id="drop-shadow">
+    <path d="M 332,114 L 692,114 C 840,114 932,206 932,354 L 932,714 C 932,862 840,954 692,954 L 332,954 C 184,954 92,862 92,714 L 92,354 C 92,206 184,114 332,114 Z" fill="#0A0416" fill-opacity="0.06"/>
+    <path d="M 332,106 L 692,106 C 840,106 932,198 932,346 L 932,706 C 932,854 840,946 692,946 L 332,946 C 184,946 92,854 92,706 L 92,346 C 92,198 184,106 332,106 Z" fill="#0D051C" fill-opacity="0.12"/>
+    <path d="M 332,100 L 692,100 C 840,100 932,192 932,340 L 932,700 C 932,848 840,940 692,940 L 332,940 C 184,940 92,848 92,700 L 92,340 C 92,192 184,100 332,100 Z" fill="#100622" fill-opacity="0.20"/>
+  </g>
+
+  <!-- Volumetric Obsidian-Velvet Liquid Glass Squircle Base -->
+  <g id="glass-squircle-base" clip-path="url(#squircle-clip)">
+    <rect x="92" y="92" width="840" height="840" fill="url(#bg-obsidian)"/>
+    <rect x="92" y="92" width="840" height="840" fill="url(#bg-core-depth)"/>
+
+    <!-- Internal Glass Corner Caustics -->
+    <rect x="92" y="92" width="840" height="840" fill="url(#caustic-top-left)"/>
+    <rect x="92" y="92" width="840" height="840" fill="url(#caustic-bottom-left)"/>
+    <rect x="92" y="92" width="840" height="840" fill="url(#caustic-bottom-right)"/>
+
+    <!-- Ambient Glows Behind Notch & Floating Modular Hub -->
+    <circle cx="512" cy="252" r="295" fill="url(#notch-emitter-glow)"/>
+    <circle cx="512" cy="512" r="345" fill="url(#hub-ambient-glow)"/>
+
+    <!-- Floating Modular Liquid Glass Command Hub (Swiss-Army Notch Drawer) -->
+    <g id="floating-modular-hub">
+      <!-- Soft Elevation Shadows -->
+      <rect x="176" y="310" width="672" height="432" rx="96" ry="96" fill="#04020B" fill-opacity="0.48"/>
+      <rect x="176" y="302" width="672" height="432" rx="96" ry="96" fill="#070312" fill-opacity="0.34"/>
+
+      <!-- Clipped Hub Glass Shell -->
+      <g clip-path="url(#hub-clip)">
+        <rect x="176" y="294" width="672" height="432" fill="url(#hub-glass-fill)"/>
+        <path d="M 176,294 L 848,294 L 848,396 C 680,424 344,424 176,396 Z" fill="url(#hub-top-sheen)"/>
+      </g>
+
+      <!-- Crisp Volumetric Hub Border -->
+      <rect x="177.5" y="295.5" width="669" height="429" rx="94.5" ry="94.5" fill="none" stroke="url(#hub-rim-grad)" stroke-width="3.5"/>
+      <path d="M 272,296 L 752,296" stroke="#FFFFFF" stroke-width="2.2" stroke-opacity="0.60" stroke-linecap="round"/>
+
+      <!-- BENTO MODULE 1: Left Primary Smart Hub Tile (Rose-Magenta Crystal + 4-Point Spark) -->
+      <g id="bento-module-hub">
+        <rect x="218" y="344" width="280" height="348" rx="58" ry="58" fill="#16051E" fill-opacity="0.42"/>
+        <rect x="218" y="336" width="280" height="348" rx="58" ry="58" fill="url(#tile-rose-grad)"/>
+        <g clip-path="url(#tile-left-clip)">
+          <path d="M 218,336 L 498,336 L 498,468 C 414,496 302,496 218,468 Z" fill="url(#tile-gloss)"/>
+        </g>
+        <rect x="219.5" y="337.5" width="277" height="345" rx="56.5" ry="56.5" fill="none" stroke="#FFE4F0" stroke-width="2.6" stroke-opacity="0.58"/>
+
+        <!-- Sculpted 4-Point Precision Spark (Multi-Tool Core) -->
+        <path d="M 358,426 C 362,480 378,498 432,510 C 378,522 362,540 358,594 C 354,540 338,522 284,510 C 338,498 354,480 358,426 Z"
+              fill="#5A0B3C" fill-opacity="0.32" transform="translate(0, 7)"/>
+        <path d="M 358,426 C 362,480 378,498 432,510 C 378,522 362,540 358,594 C 354,540 338,522 284,510 C 338,498 354,480 358,426 Z"
+              fill="url(#glyph-white)"/>
+        <!-- Secondary Companion Star Accent -->
+        <path d="M 426,416 C 428,434 434,440 452,444 C 434,448 428,454 426,472 C 424,454 418,448 400,444 C 418,440 424,434 426,416 Z"
+              fill="#FFFFFF" fill-opacity="0.82"/>
+      </g>
+
+      <!-- BENTO MODULE 2: Top-Right Quick Controls Tile (Iris-Violet Crystal + Control Toggle) -->
+      <g id="bento-module-controls">
+        <rect x="524" y="344" width="282" height="162" rx="48" ry="48" fill="#110626" fill-opacity="0.42"/>
+        <rect x="524" y="336" width="282" height="162" rx="48" ry="48" fill="url(#tile-violet-grad)"/>
+        <g clip-path="url(#tile-top-right-clip)">
+          <path d="M 524,336 L 806,336 L 806,406 C 720,424 610,424 524,406 Z" fill="url(#tile-gloss)"/>
+        </g>
+        <rect x="525.5" y="337.5" width="279" height="159" rx="46.5" ry="46.5" fill="none" stroke="#E8DCFF" stroke-width="2.6" stroke-opacity="0.54"/>
+
+        <!-- Crisp Sculpted Toggle Control Pill -->
+        <rect x="576" y="388" width="178" height="58" rx="29" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="2"/>
+        <rect x="576" y="388" width="128" height="58" rx="29" fill="#FFFFFF" fill-opacity="0.26"/>
+        <circle cx="724" cy="421" r="24" fill="#2A0F68" fill-opacity="0.34"/>
+        <circle cx="724" cy="417" r="24" fill="#FFFFFF"/>
+      </g>
+
+      <!-- BENTO MODULE 3: Bottom-Mid Shelf / Notes / Files Tile (Warm Amber-Coral Crystal) -->
+      <g id="bento-module-shelf">
+        <rect x="524" y="532" width="128" height="160" rx="44" ry="44" fill="#1E0714" fill-opacity="0.42"/>
+        <rect x="524" y="524" width="128" height="160" rx="44" ry="44" fill="url(#tile-amber-grad)"/>
+        <g clip-path="url(#tile-bot-mid-clip)">
+          <path d="M 524,524 L 652,524 L 652,592 C 614,606 562,606 524,592 Z" fill="url(#tile-gloss)"/>
+        </g>
+        <rect x="525.5" y="525.5" width="125" height="157" rx="42.5" ry="42.5" fill="none" stroke="#FFEAD8" stroke-width="2.4" stroke-opacity="0.58"/>
+
+        <!-- Crisp Stacked Utility / Shelf Bars -->
+        <rect x="556" y="576" width="64" height="16" rx="8" fill="#FFFFFF"/>
+        <rect x="556" y="606" width="46" height="16" rx="8" fill="#FFFFFF" fill-opacity="0.82"/>
+        <rect x="556" y="636" width="56" height="14" rx="7" fill="#FFFFFF" fill-opacity="0.58"/>
+      </g>
+
+      <!-- BENTO MODULE 4: Bottom-Right Media / Live Pulse Tile (Seafoam-Aqua Crystal) -->
+      <g id="bento-module-media">
+        <rect x="678" y="532" width="128" height="160" rx="44" ry="44" fill="#041822" fill-opacity="0.42"/>
+        <rect x="678" y="524" width="128" height="160" rx="44" ry="44" fill="url(#tile-aqua-grad)"/>
+        <g clip-path="url(#tile-bot-right-clip)">
+          <path d="M 678,524 L 806,524 L 806,592 C 768,606 716,606 678,592 Z" fill="url(#tile-gloss)"/>
+        </g>
+        <rect x="679.5" y="525.5" width="125" height="157" rx="42.5" ry="42.5" fill="none" stroke="#D8FFF8" stroke-width="2.4" stroke-opacity="0.60"/>
+
+        <!-- Crisp Compact Live Audio Pulse Trio -->
+        <rect x="708" y="586" width="16" height="44" rx="8" fill="#FFFFFF" fill-opacity="0.88"/>
+        <rect x="734" y="566" width="16" height="84" rx="8" fill="#FFFFFF"/>
+        <rect x="760" y="594" width="16" height="28" rx="8" fill="#FFFFFF" fill-opacity="0.84"/>
+      </g>
+    </g>
+
+    <!-- Sleek Lower Liquid Glass Drawer Grab Pill -->
+    <g id="lower-drawer-pill">
+      <rect x="402" y="772" width="220" height="44" rx="22" ry="22" fill="#04020B" fill-opacity="0.38"/>
+      <rect x="402" y="766" width="220" height="44" rx="22" ry="22" fill="url(#dock-pill-fill)"/>
+      <rect x="403.5" y="767.5" width="217" height="41" rx="20.5" ry="20.5" fill="none" stroke="url(#dock-pill-rim)" stroke-width="2.5"/>
+      <rect x="460" y="782" width="104" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.72"/>
+    </g>
+
+    <!-- Upper Glass Dome Reflection -->
+    <g id="glass-dome-reflections">
+      <path d="M 92,92 L 932,92 L 932,208 C 774,256 620,234 450,252 C 280,270 174,306 92,340 Z" fill="url(#glass-dome-grad)"/>
+      <path d="M 134,196 C 174,126 244,106 334,106 L 690,106 C 782,106 850,128 890,196 C 834,158 764,148 686,148 L 338,148 C 258,148 188,160 134,196 Z" fill="url(#top-crescent-gloss)"/>
+    </g>
+
+    <!-- Iconic Top MacBook Notch Sculpted Flush into the Upper Inner Glass Bezel -->
+    <g id="macbook-notch">
+      <path d="M 326,106 C 350,106 358,120 358,144 L 358,200 C 358,228 380,248 408,248 L 616,248 C 644,248 666,228 666,200 L 666,144 C 666,120 674,106 698,106 Z"
+            fill="#04020B" fill-opacity="0.52"/>
+
+      <path d="M 326,105 C 350,105 358,118 358,142 L 358,192 C 358,220 380,240 408,240 L 616,240 C 644,240 666,220 666,192 L 666,142 C 666,118 674,105 698,105 Z"
+            fill="url(#notch-body-grad)"/>
+
+      <path d="M 358,146 L 358,192 C 358,220 380,240 408,240 L 616,240 C 644,240 666,220 666,192 L 666,146"
+            fill="none" stroke="url(#notch-edge-grad)" stroke-width="3.2" stroke-linecap="round"/>
+
+      <!-- Recessed Camera Lens Jewel & Specular Glint -->
+      <circle cx="512" cy="178" r="22" fill="#130C24" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2"/>
+      <circle cx="512" cy="178" r="12" fill="#060A18"/>
+      <circle cx="508" cy="174" r="4.5" fill="#9E92FF" fill-opacity="0.72"/>
+      <circle cx="516" cy="182" r="2.2" fill="#FF7CB8" fill-opacity="0.65"/>
+    </g>
+
+    <!-- Inner Glass Bevel & Refraction Grooves -->
+    <g id="glass-inner-bevels">
+      <path d="M 336,112 L 688,112 C 826,112 912,198 912,336 L 912,688 C 912,826 826,912 688,912 L 336,912 C 198,912 112,826 112,688 L 112,336 C 112,198 198,112 336,112 Z" fill="none" stroke="#080312" stroke-width="10" stroke-opacity="0.52"/>
+      <path d="M 334,102 L 690,102 C 834,102 922,190 922,334 L 922,690 C 922,834 834,922 690,922 L 334,922 C 190,922 102,834 102,690 L 102,334 C 102,190 190,102 334,102 Z" fill="none" stroke="url(#rim-inner-grad)" stroke-width="7.5"/>
+      <path d="M 334,102 L 690,102 C 834,102 922,190 922,334" fill="none" stroke="#FFE0F0" stroke-width="3" stroke-opacity="0.58" stroke-linecap="round"/>
+      <path d="M 102,690 C 102,834 190,922 334,922 L 690,922" fill="none" stroke="url(#rim-bottom-glow)" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Crisp Outer Volumetric Glass Rim -->
+  <path d="M 332,94 L 692,94 C 839,94 930,185 930,332 L 930,692 C 930,839 839,930 692,930 L 332,930 C 185,930 94,839 94,692 L 94,332 C 94,185 185,94 332,94 Z" fill="none" stroke="url(#rim-outer-grad)" stroke-width="4.5"/>
+  <path d="M 332,92 L 692,92 C 840,92 932,184 932,332 L 932,692 C 932,840 840,932 692,932 L 332,932 C 184,932 92,840 92,692 L 92,332 C 92,184 184,92 332,92 Z" fill="none" stroke="#FFD6EB" stroke-width="1.4" stroke-opacity="0.48"/>
+</svg>
