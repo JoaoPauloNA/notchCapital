@@ -23,7 +23,8 @@ struct CalendarView: View {
     // MARK: mês inteiro (grade)
 
     private func dateColumn(now: Date) -> some View {
-        let calendar = Calendar.current
+        var calendar = Calendar.current
+        calendar.locale = locale // letras dos dias no idioma do app, não do sistema
         let symbols = calendar.veryShortWeekdaySymbols
         let first = calendar.firstWeekday - 1
         let heads = Array(symbols[first...] + symbols[..<first])

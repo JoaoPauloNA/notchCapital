@@ -5,6 +5,7 @@ import SwiftUI
 struct PlaylistDrawer: View {
     @ObservedObject var api = SpotifyAPI.shared
     @ObservedObject var np: NowPlaying
+    @ObservedObject var settings = Settings.shared // troca de idioma ao vivo
     @State private var query = ""
 
     static let height: CGFloat = 300

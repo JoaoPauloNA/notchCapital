@@ -86,6 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// NOTCH_TESTE_ABA=calendario|musica  painel fixo aberto nessa aba (sem mouse)
     /// NOTCH_TESTE_GAVETA=1     abre também o menu de playlists
     /// NOTCH_TESTE_REUNIAO=8    finge uma reunião daqui a N minutos (aviso)
+    /// NOTCH_TESTE_IDIOMA=1     troca o idioma 4 s depois de abrir (teste ao vivo)
     private func startTestHooks() {
         let env = ProcessInfo.processInfo.environment
         if let v = env["NOTCH_TESTE_PREVIA"], let a = Double(v) {
@@ -99,6 +100,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             cal.upcoming = AgendaEvent(id: "teste", title: "Reunião de teste", start: s, end: s.addingTimeInterval(1800),
                                        isAllDay: false, calendar: "Teste", color: .orange, location: nil,
                                        joinURL: URL(string: "https://meet.google.com/teste"), notes: nil, link: nil, eventID: nil)
+        }
+        if env["NOTCH_TESTE_IDIOMA"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                MainActor.assumeIsolated { Settings.shared.language = Settings.shared.language == .pt ? .en : .pt }
+            }
         }
         if let aba = env["NOTCH_TESTE_ABA"] {
             testMode = true
@@ -142,11 +148,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateBlur()
     }
     func settingsChanged() {
-        if lastLang != settings.language { lastLang = settings.language; buildMenu() }
+        if lastLang != settings.language {
+            lastLang = settings.language
+            buildMenu()
+            cal.reload() // textos montados no carregamento, como "(sem título)"
+        }
         HotKey.shared.setEnabled(settings.hotkeyEnabled)
         place()
         if settings.hoverOpens {
-            if state.expanded, !pinnedByKey, !keepOpenRects.contains(where: { $0.contains(NSEvent.mouseLocation) }) { scheduleHide() }
+            if state.expanded, !pinnedByKey, !testMode, !keepOpenRects.contains(where: { $0.contains(NSEvent.mouseLocation) }) { scheduleHide() }
         } else {
             // Sem abrir por mouse, a barra fica sempre aberta (sem desfoque).
             hideWork?.cancel(); hideWork = nil
