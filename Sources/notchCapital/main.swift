@@ -65,6 +65,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HotKey.shared.onPress = { [weak self] in self?.toggleByKey() }
         // Esc fecha o notch aberto pelo atalho (Esc global não pede permissão só
         // quando o painel é a janela-chave; fora dele, use o atalho de novo).
+        // Dois dedos para o lado no trackpad troca entre Música e Calendário.
+        NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] e in
+            guard let self, self.state.expanded else { return e }
+            return self.handleSwipe(e) ? nil : e
+        }
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             if e.keyCode == 53, let self, self.state.expanded, self.pinnedByKey { self.toggleByKey(); return nil }
             return e
@@ -133,6 +138,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// entrar e sair do painel.
     var pinnedByKey = false
     var mouseVisitedPanel = false
+
+    private var swipeX: CGFloat = 0
+    private var swipeY: CGFloat = 0
+    private var swipeDone = false
+
+    /// Soma o gesto horizontal; ao passar do limite troca de aba (uma vez por gesto).
+    /// Gesto mais vertical que horizontal segue normal (rolar a agenda/playlist).
+    func handleSwipe(_ e: NSEvent) -> Bool {
+        #if NOTCH_TESTES
+        SpotifyAPI.log("scroll precise=\(e.hasPreciseScrollingDeltas) phase=\(e.phase.rawValue) mom=\(e.momentumPhase.rawValue) dx=\(e.scrollingDeltaX) dy=\(e.scrollingDeltaY)")
+        #endif
+        guard e.hasPreciseScrollingDeltas else { return false } // só trackpad
+        if e.phase == .began { swipeX = 0; swipeY = 0; swipeDone = false }
+        if e.phase == .ended || e.phase == .cancelled { swipeX = 0; swipeY = 0; swipeDone = false; return false }
+        if !e.momentumPhase.isEmpty { return swipeDone }
+        swipeX += e.scrollingDeltaX; swipeY += e.scrollingDeltaY
+        guard abs(swipeX) > abs(swipeY) * 1.5 else { return false }
+        if !swipeDone && abs(swipeX) > 60 {
+            swipeDone = true
+            // Dedos para a esquerda = Calendário; para a direita = Música.
+            let target: PanelTab = swipeX < 0 ? .calendar : .music
+            if state.tab != target {
+                withAnimation(.smooth(duration: 0.45, extraBounce: 0.04)) { state.tab = target }
+                if target == .calendar { cal.startIfNeeded() }
+            }
+        }
+        return true
+    }
 
     func toggleByKey() {
         if state.expanded {

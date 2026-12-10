@@ -165,6 +165,17 @@ struct BarView: View {
         return HStack(spacing: 8) {
             RoundButton(symbol: "shuffle", tint: t?.shuffle == true ? .green : nil) { np.toggleShuffle() }
                 .disabled(t == nil)
+                // A ordem aleatória inteligente do Spotify não é liberada para apps
+                // de fora: o clique direito abre o Spotify para trocar o modo lá.
+                .contextMenu {
+                    if t?.source == .spotify {
+                        Button(tr("Ordem aleatória inteligente… (abre o Spotify)", "Smart Shuffle… (opens Spotify)")) {
+                            state.expanded = false
+                            np.openQueue()
+                        }
+                    }
+                }
+                .help(tr("Aleatório · clique direito: ordem inteligente no Spotify", "Shuffle · right-click: Smart Shuffle in Spotify"))
             RoundButton(symbol: t?.liked == true ? "heart.fill" : "heart") { np.toggleLike() }
                 .disabled(t?.source.supportsLike != true)
                 .help(t?.source == .spotify ? tr("O Spotify não permite curtir por script", "Spotify does not allow liking via script") : tr("Curtir", "Like"))
