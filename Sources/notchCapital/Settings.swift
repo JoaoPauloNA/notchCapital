@@ -24,13 +24,15 @@ final class Settings: ObservableObject {
     @Published var blurOnlyNotchScreen: Bool { didSet { d.set(blurOnlyNotchScreen, forKey: "blurOnlyNotchScreen") } }
     /// Atalho de teclado ⌃⌥N para abrir/fechar o notch.
     @Published var hotkeyEnabled: Bool { didSet { d.set(hotkeyEnabled, forKey: "hotkeyEnabled") } }
+    /// Capa e onda em volta do notch fechado enquanto a música toca.
+    @Published var miniPlayer: Bool { didSet { d.set(miniPlayer, forKey: "miniPlayer") } }
     @Published var spotifyClientID: String { didSet { d.set(spotifyClientID, forKey: "spotifyClientID") } }
     @Published var launchError: String?
 
     init() {
         d.register(defaults: ["language": "pt", "hoverOpens": true, "closeDelay": 0.6, "screenName": "",
                               "sourcePref": "auto", "showSourcePill": true, "blurEnabled": true, "blurAmount": 0.55,
-                              "blurOnlyNotchScreen": false, "hotkeyEnabled": true])
+                              "blurOnlyNotchScreen": false, "hotkeyEnabled": true, "miniPlayer": true])
         language = Lang(rawValue: d.string(forKey: "language") ?? "") ?? .pt
         hoverOpens = d.bool(forKey: "hoverOpens")
         closeDelay = d.double(forKey: "closeDelay")
@@ -41,6 +43,7 @@ final class Settings: ObservableObject {
         blurAmount = d.double(forKey: "blurAmount")
         blurOnlyNotchScreen = d.bool(forKey: "blurOnlyNotchScreen")
         hotkeyEnabled = d.bool(forKey: "hotkeyEnabled")
+        miniPlayer = d.bool(forKey: "miniPlayer")
         spotifyClientID = d.string(forKey: "spotifyClientID") ?? ""
     }
 

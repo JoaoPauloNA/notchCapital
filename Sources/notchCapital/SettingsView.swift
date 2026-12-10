@@ -31,6 +31,9 @@ struct SettingsView: View {
                 row(tr("Abrir ao passar o mouse", "Open on hover")) {
                     Toggle("", isOn: $s.hoverOpens).toggleStyle(.switch).labelsHidden()
                 }
+                row(tr("Mini-player no notch fechado", "Mini player on the closed notch")) {
+                    Toggle("", isOn: $s.miniPlayer).toggleStyle(.switch).labelsHidden()
+                }
                 row(tr("Atalho ⌃⌥N para abrir", "⌃⌥N shortcut to open")) {
                     Toggle("", isOn: $s.hotkeyEnabled).toggleStyle(.switch).labelsHidden()
                 }

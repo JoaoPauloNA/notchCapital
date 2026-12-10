@@ -37,6 +37,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         place()
         panel.ignoresMouseEvents = true
         panel.orderFrontRegardless()
+        mini.attach(np: np, state: state)
+        mini.place(on: notchScreen)
 
         monitors.append(NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in
             MainActor.assumeIsolated { self?.mouseMoved() }
@@ -91,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// NOTCH_TESTE_ABA=calendario|musica  painel fixo aberto nessa aba (sem mouse)
     /// NOTCH_TESTE_GAVETA=1     abre também o menu de playlists
     /// NOTCH_TESTE_REUNIAO=8    finge uma reunião daqui a N minutos (aviso)
+    /// NOTCH_TESTE_MINI=1       mostra o mini-player mesmo pausado
     /// NOTCH_TESTE_IDIOMA=1     troca o idioma 4 s depois de abrir (teste ao vivo)
     private func startTestHooks() {
         let env = ProcessInfo.processInfo.environment
@@ -133,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     var lastLang: Lang?
+    let mini = MiniNotch()
     var testMode = false
     /// Aberto pelo atalho: fica aberto até o atalho de novo, Esc, ou o mouse
     /// entrar e sair do painel.
@@ -213,6 +217,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Centraliza logo abaixo do notch (ou da barra de menus, em telas sem notch).
     func place() {
         let screen = notchScreen
+        mini.place(on: screen)
         let top = max(screen.safeAreaInsets.top, NSStatusBar.system.thickness)
         let f = screen.frame
         panel.setFrameOrigin(NSPoint(x: f.midX - BarView.width / 2,
