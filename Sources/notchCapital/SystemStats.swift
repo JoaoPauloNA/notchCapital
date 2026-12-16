@@ -11,6 +11,9 @@ import IOKit.ps
 final class SystemStats: ObservableObject {
     static let shared = SystemStats()
     @Published var cpu: Double = 0           // 0…1
+    /// Uso da GPU (0…1) e núcleos, pelo IOAccelerator. nil se o Mac não expõe.
+    @Published var gpu: Double?
+    @Published var gpuCores: Int?
     @Published var memUsed: Double = 0       // bytes
     @Published var memTotal = Double(ProcessInfo.processInfo.physicalMemory)
     @Published var diskUsed: Double = 0
@@ -36,6 +39,7 @@ final class SystemStats: ObservableObject {
 
     private func read() {
         cpu = readCPU() ?? cpu
+        readGPU()
         readMemory()
         readDisk()
         thermal = ProcessInfo.processInfo.thermalState
@@ -66,6 +70,28 @@ final class SystemStats: ObservableObject {
             total += d.reduce(0, +)
         }
         return total > 0 ? busy / total : nil
+    }
+
+    /// "Device Utilization %" de PerformanceStatistics no IOAccelerator
+    /// (o mesmo número do Monitor de Atividade), sem permissão especial.
+    private func readGPU() {
+        var it: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOAccelerator"), &it) == KERN_SUCCESS else { gpu = nil; return }
+        defer { IOObjectRelease(it) }
+        var best: Double?
+        var cores: Int?
+        while case let svc = IOIteratorNext(it), svc != 0 {
+            defer { IOObjectRelease(svc) }
+            if let st = IORegistryEntryCreateCFProperty(svc, "PerformanceStatistics" as CFString, kCFAllocatorDefault, 0)?
+                .takeRetainedValue() as? [String: Any],
+               let u = (st["Device Utilization %"] as? NSNumber)?.doubleValue {
+                best = max(best ?? 0, min(100, max(0, u)) / 100)
+            }
+            if cores == nil, let n = IORegistryEntryCreateCFProperty(svc, "gpu-core-count" as CFString, kCFAllocatorDefault, 0)?
+                .takeRetainedValue() as? NSNumber { cores = n.intValue }
+        }
+        gpu = best
+        gpuCores = cores
     }
 
     /// "Usada" como no Monitor de Atividade: ativa + fixa + comprimida.
@@ -121,7 +147,7 @@ final class SystemStats: ObservableObject {
     }
 }
 
-/// Aba Sistema: quatro anéis no vidro (CPU, Memória, Disco, Temperatura)
+/// Aba Sistema: anéis no vidro (CPU, GPU, Memória, Disco, Temperatura)
 /// e uma linha com bateria e tempo ligado.
 struct SystemView: View {
     @ObservedObject var s = SystemStats.shared
@@ -137,6 +163,9 @@ struct SystemView: View {
             .padding(.trailing, 40)
             HStack(spacing: 10) {
                 gauge(tr("Processador", "CPU"), s.cpu, pct(s.cpu), nil, "cpu")
+                if let g = s.gpu {
+                    gauge("GPU", g, pct(g), s.gpuCores.map { tr("\($0) núcleos", "\($0) cores") }, "cube.transparent")
+                }
                 gauge(tr("Memória", "Memory"), ratio(s.memUsed, s.memTotal), gb(s.memUsed, base: 1_073_741_824), tr("de ", "of ") + gb(s.memTotal, base: 1_073_741_824), "memorychip")
                 gauge(tr("Armazenamento", "Storage"), ratio(s.diskUsed, s.diskTotal), gb(s.diskUsed), tr("de ", "of ") + gb(s.diskTotal), "internaldrive")
                 gauge(tr("Temperatura", "Temperature"), thermalLevel, thermalText, nil, "thermometer.medium", color: thermalColor)

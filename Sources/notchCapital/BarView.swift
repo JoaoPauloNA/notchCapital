@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum PanelTab: Int, CaseIterable { case music, calendar, system }
+enum PanelTab: Int, CaseIterable { case music, calendar, system, quotas }
 
 final class NotchState: ObservableObject {
     @Published var expanded = false
@@ -36,8 +36,9 @@ struct BarView: View {
     static let musicHeight: CGFloat = 222
     static let calendarHeight: CGFloat = 300
     static let systemHeight: CGFloat = 236
+    static let quotasHeight: CGFloat = QuotaView.panelHeight
     static func height(for t: PanelTab) -> CGFloat {
-        switch t { case .music: musicHeight; case .calendar: calendarHeight; case .system: systemHeight }
+        switch t { case .music: musicHeight; case .calendar: calendarHeight; case .system: systemHeight; case .quotas: quotasHeight }
     }
     /// A janela tem o tamanho do maior conjunto (música + menu de playlists);
     /// o que aparece muda de altura com animação.
@@ -90,12 +91,22 @@ struct BarView: View {
                 musicContent(t).transition(.blurFade)
             } else if state.tab == .calendar {
                 CalendarView(cal: cal).padding(22).transition(.blurFade)
-            } else {
+            } else if state.tab == .system {
                 SystemView().padding(22).transition(.blurFade)
+            } else {
+                QuotaView(expanded: state.expanded).padding(22).transition(.blurFade)
             }
         }
         .frame(width: Self.width, height: panelHeight, alignment: .topLeading)
-        .background { backdrop.opacity(state.tab == .music ? 1 : 0) }
+        // A view fica montada com o painel fechado: reabrir com a aba Cotas não dispara onAppear.
+        .onChange(of: state.expanded) { _, open in
+            if open && state.tab == .quotas { QuotaStore.shared.refreshIfStale() }
+        }
+        .background {
+            backdrop.opacity(state.tab == .music ? 1 : 0)
+            // Só a aba Cotas: grafite escuro sob o vidro, legível sobre telas claras.
+            QuotaView.graphite.opacity(state.tab == .quotas ? 0.8 : 0)
+        }
         .clipShape(shape)
         .modifier(Glass(shape: shape, dim: 0, base: true))
         .overlay(alignment: .topTrailing) {
@@ -235,6 +246,7 @@ struct BarView: View {
             }
             tabButton(.calendar, "calendar") { EmptyView() }
             tabButton(.system, "gauge.with.dots.needle.33percent") { EmptyView() }
+            tabButton(.quotas, "terminal") { EmptyView() }
         }
         .padding(3)
         .modifier(Glass(shape: Capsule(), dim: 0, base: true))
@@ -260,7 +272,7 @@ struct BarView: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .help(tab == .music ? tr("Música", "Music") : tab == .calendar ? tr("Calendário", "Calendar") : tr("Sistema", "System"))
+        .help(tab == .music ? tr("Música", "Music") : tab == .calendar ? tr("Calendário", "Calendar") : tab == .system ? tr("Sistema", "System") : tr("Cotas", "Quotas"))
     }
 }
 

@@ -22,6 +22,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var panel: NotchPanel!
     var statusItem: NSStatusItem!
 
+    /// Nenhum processo das CLIs (Codex/Claude) sobrevive ao app.
+    func applicationWillTerminate(_ n: Notification) { ChildRegistry.shared.killAll() }
+
     func applicationDidFinishLaunching(_ n: Notification) {
         let host = NSHostingView(rootView: BarView(np: np, state: state, cal: cal))
         let size = NSSize(width: BarView.width, height: BarView.height)
@@ -90,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     #if NOTCH_TESTES
     /// Modos de teste — só existem no build de teste (`TESTE=1 bash build.sh`).
     /// NOTCH_TESTE_PREVIA=0.8   abre as Configurações com a prévia do desfoque
-    /// NOTCH_TESTE_ABA=calendario|musica  painel fixo aberto nessa aba (sem mouse)
+    /// NOTCH_TESTE_ABA=calendario|musica|sistema|cotas  painel fixo aberto nessa aba (sem mouse)
     /// NOTCH_TESTE_GAVETA=1     abre também o menu de playlists
     /// NOTCH_TESTE_REUNIAO=8    finge uma reunião daqui a N minutos (aviso)
     /// NOTCH_TESTE_MINI=1       mostra o mini-player mesmo pausado
@@ -116,7 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if let aba = env["NOTCH_TESTE_ABA"] {
             testMode = true
-            state.tab = aba == "calendario" ? .calendar : aba == "sistema" ? .system : .music
+            state.tab = aba == "calendario" ? .calendar : aba == "sistema" ? .system : aba == "cotas" ? .quotas : .music
             if state.tab == .calendar { cal.startIfNeeded() }
             state.expanded = true
             updateMousePassThrough(NSEvent.mouseLocation)
@@ -161,7 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard abs(swipeX) > abs(swipeY) * 1.5 else { return false }
         if !swipeDone && abs(swipeX) > 60 {
             swipeDone = true
-            // Dedos para a esquerda = próxima aba (Música → Calendário → Sistema);
+            // Dedos para a esquerda = próxima aba (Música → Calendário → Sistema → Cotas);
             // para a direita = aba anterior.
             let i = state.tab.rawValue + (swipeX < 0 ? 1 : -1)
             let target = PanelTab(rawValue: max(0, min(PanelTab.allCases.count - 1, i))) ?? state.tab
