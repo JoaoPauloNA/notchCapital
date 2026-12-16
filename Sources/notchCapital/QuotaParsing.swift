@@ -12,6 +12,8 @@ struct QuotaWindow: Equatable {
     var minutes: Int?
     var usedPercent: Double          // 0…100
     var resetsAt: Date?
+    /// Subcota de um modelo dentro do mesmo limite (ex.: "Fable" no Claude); nil = limite geral.
+    var model: String? = nil
     var remainingPercent: Double { max(0, min(100, 100 - usedPercent)) }
 }
 
@@ -114,22 +116,22 @@ enum QuotaParsing {
         guard let inner = resp["response"] as? [String: Any] else { return .failure(.malformed) }
         if (inner["rate_limits_available"] as? Bool) == false { return .failure(.empty) }
         guard let rl = inner["rate_limits"] as? [String: Any] else { return .failure(.malformed) }
-        var buckets: [QuotaBucket] = []
-        var general: [QuotaWindow] = []
-        if let w = claudeWindow(rl["five_hour"], .short, 300) { general.append(w) }
-        if let w = claudeWindow(rl["seven_day"], .weekly, 10080) { general.append(w) }
-        if !general.isEmpty { buckets.append(QuotaBucket(name: nil, windows: general)) }
-        for (key, name) in [("seven_day_opus", "Opus"), ("seven_day_sonnet", "Sonnet")] {
-            if let w = claudeWindow(rl[key], .weekly, 10080) { buckets.append(QuotaBucket(name: name, windows: [w])) }
+        // Um só grupo: janelas gerais (5 h, 7 dias) e, abaixo, as subcotas semanais por modelo.
+        var wins: [QuotaWindow] = []
+        if let w = claudeWindow(rl["five_hour"], .short, 300) { wins.append(w) }
+        if let w = claudeWindow(rl["seven_day"], .weekly, 10080) { wins.append(w) }
+        func addModel(_ name: String, _ v: Any?) {
+            guard !wins.contains(where: { $0.model == name }), var w = claudeWindow(v, .weekly, 10080) else { return }
+            w.model = name
+            wins.append(w)
         }
-        // Limites semanais por modelo (ex.: Fable) vêm em `model_scoped`, uma lista com `display_name`.
+        addModel("Opus", rl["seven_day_opus"])
+        addModel("Sonnet", rl["seven_day_sonnet"])
+        // Limites por modelo (ex.: Fable) vêm em `model_scoped`, uma lista com `display_name`.
         for m in (rl["model_scoped"] as? [[String: Any]]) ?? [] {
-            guard let name = nonEmpty(m["display_name"] as? String),
-                  !buckets.contains(where: { $0.name == name }),
-                  let w = claudeWindow(m, .weekly, 10080) else { continue }
-            buckets.append(QuotaBucket(name: name, windows: [w]))
+            if let name = nonEmpty(m["display_name"] as? String) { addModel(name, m) }
         }
-        return buckets.isEmpty ? .failure(.empty) : .success(QuotaSnapshot(plan: nil, buckets: buckets))
+        return wins.isEmpty ? .failure(.empty) : .success(QuotaSnapshot(plan: nil, buckets: [QuotaBucket(name: nil, windows: wins)]))
     }
 
     private static func claudeWindow(_ v: Any?, _ kind: QuotaWindow.Kind, _ mins: Int) -> QuotaWindow? {

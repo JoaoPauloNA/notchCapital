@@ -243,9 +243,8 @@ struct QuotaContent: View {
         if case .mayRunOut = proj { atRisk = true }
         let barColor: Color = left < 10 ? Self.red : (left < 30 || atRisk) ? Self.amber : Self.mint
         return HStack(spacing: Self.gap) {
-            Text(shortDuration(w)).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.75))
-                .lineLimit(2).minimumScaleFactor(0.8).frame(width: Self.durW, alignment: .leading)
-                .help(windowTitle(w))
+            durationLabel(w).frame(width: Self.durW, alignment: .leading)
+                .help(w.model.map { tr("Subcota \($0) · ", "\($0) sub-quota · ") } .map { $0 + windowTitle(w) } ?? windowTitle(w))
             HStack(spacing: Self.gap) {
                 Text("\(Int(left.rounded()))%").font(.system(size: 17, weight: .semibold).monospacedDigit())
                     .foregroundStyle(out ? Self.red : .white).lineLimit(1)
@@ -299,6 +298,20 @@ struct QuotaContent: View {
     }
 
     /// Duração curta da coluna "Janela": "5 h", "7 dias".
+    /// Coluna Janela: duração; numa subcota, o nome do modelo em cima e a duração embaixo.
+    @ViewBuilder private func durationLabel(_ w: QuotaWindow) -> some View {
+        if let m = w.model {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(m).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+                Text(shortDuration(w)).font(.system(size: 10.5, weight: .medium)).foregroundStyle(.white.opacity(0.55))
+            }
+            .lineLimit(1).minimumScaleFactor(0.8)
+        } else {
+            Text(shortDuration(w)).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.75))
+                .lineLimit(2).minimumScaleFactor(0.8)
+        }
+    }
+
     private func shortDuration(_ w: QuotaWindow) -> String {
         switch w.kind {
         case .short:

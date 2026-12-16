@@ -11,10 +11,12 @@ private enum QuotaFixture {
             QuotaWindow(kind: kind, label: nil, minutes: mins, usedPercent: used,
                         resetsAt: resetIn.map { now.addingTimeInterval($0) })
         }
+        func fable(_ w: QuotaWindow) -> QuotaWindow { var w = w; w.model = "Fable"; return w }
         let day: TimeInterval = 86_400, hour: TimeInterval = 3_600
         let read = now.addingTimeInterval(-60)
         let claude = QuotaSnapshot(plan: nil, buckets: [
-            QuotaBucket(name: nil, windows: [win(.weekly, 10080, used: 14, resetIn: 3 * day + 2 * hour)])])
+            QuotaBucket(name: nil, windows: [win(.weekly, 10080, used: 14, resetIn: 3 * day + 2 * hour),
+                                             fable(win(.weekly, 10080, used: 5, resetIn: 3 * day + 2 * hour))])])
         let codex = QuotaSnapshot(plan: "pro", buckets: [
             QuotaBucket(name: nil, windows: [win(.weekly, 10080, used: 22, resetIn: 6 * day)])])
         let agy = QuotaSnapshot(plan: nil, buckets: [
@@ -36,7 +38,7 @@ final class QuotaPreviewTests: XCTestCase {
                             locale: Locale(identifier: locale), loading: false, scrollable: scrollable)
     }
 
-    /// O caso real (6 janelas) cabe no painel sem rolar, nos dois idiomas, e respeita a largura interna.
+    /// O caso real (7 janelas, com a subcota Fable) cabe no painel sem rolar, nos dois idiomas, e respeita a largura interna.
     func testQuotaContentFitsPanelWithoutScrolling() {
         for id in ["pt_BR", "en_US"] {
             let host = NSHostingView(rootView: content(scrollable: false, locale: id))
@@ -45,7 +47,7 @@ final class QuotaPreviewTests: XCTestCase {
             XCTAssertLessThanOrEqual(size.height, QuotaView.panelHeight - 44, "conteúdo estoura o painel (\(id))")
         }
         XCTAssertGreaterThanOrEqual(QuotaView.panelHeight, 370)
-        XCTAssertLessThanOrEqual(QuotaView.panelHeight, 400)
+        XCTAssertLessThanOrEqual(QuotaView.panelHeight, 420)
         XCTAssertEqual(BarView.width, 560)
         XCTAssertEqual(BarView.quotasHeight, QuotaView.panelHeight)
     }

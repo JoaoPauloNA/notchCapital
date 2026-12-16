@@ -113,8 +113,8 @@ struct QuotaView: View {
 
     private struct TaskKey: Hashable { var resets: [Date]; var expanded: Bool }
 
-    /// Altura externa do painel: o caso real (6 janelas) cabe sem rolar.
-    static let panelHeight: CGFloat = 374
+    /// Altura externa do painel: o caso real (7 janelas, com o Fable) cabe sem rolar.
+    static let panelHeight: CGFloat = 412
     /// Grafite do fundo desta aba, sob o vidro nativo.
     static let graphite = Color(red: 0.085, green: 0.093, blue: 0.108)
 

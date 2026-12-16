@@ -71,8 +71,9 @@ final class QuotaParsingTests: XCTestCase {
             #"{"type":"control_response","response":{"request_id":"1","subtype":"success","response":{"rate_limits_available":true,"rate_limits":"# + rl + "}}}"
         }
         let s = try QuotaParsing.parseClaudeUsage(line(#"{"five_hour":{"utilization":30,"resets_at":"2026-12-15T20:00:00Z"},"seven_day":{"utilization":10},"seven_day_sonnet":{"utilization":5,"resets_at":null}}"#)).get()
-        XCTAssertEqual(s.buckets.map(\.name), [nil, "Sonnet"])
-        XCTAssertEqual(s.buckets[0].windows.map(\.kind), [.short, .weekly])
+        XCTAssertEqual(s.buckets.map(\.name), [nil])   // subcotas ficam no mesmo grupo
+        XCTAssertEqual(s.buckets[0].windows.map(\.kind), [.short, .weekly, .weekly])
+        XCTAssertEqual(s.buckets[0].windows.map(\.model), [nil, nil, "Sonnet"])
         XCTAssertEqual(s.buckets[0].windows[0].remainingPercent, 70)   // utilization sem precise, ISO sem frações
         XCTAssertNotNil(s.buckets[0].windows[0].resetsAt)
         XCTAssertNil(s.buckets[0].windows[1].resetsAt)
@@ -86,8 +87,9 @@ final class QuotaParsingTests: XCTestCase {
     func testClaudeModelScopedFable() throws {
         let out = #"{"type":"control_response","response":{"request_id":"1","subtype":"success","response":{"rate_limits_available":true,"rate_limits":{"five_hour":null,"seven_day":{"utilization":20,"utilization_precise":19.3,"resets_at":"2026-12-19T21:00:00.434662+00:00"},"seven_day_opus":null,"seven_day_sonnet":null,"model_scoped":[{"display_name":"Fable","utilization":5,"utilization_precise":4.8,"resets_at":"2026-12-19T21:00:00.434851+00:00"},{"display_name":"","utilization":1},{"display_name":"Sem dado"}]}}}}"#
         let s = try QuotaParsing.parseClaudeUsage(out).get()
-        XCTAssertEqual(s.buckets.map(\.name), [nil, "Fable"])
-        let w = s.buckets[1].windows[0]
+        XCTAssertEqual(s.buckets.count, 1)   // Fable é subcota do Claude, não um grupo
+        XCTAssertEqual(s.buckets[0].windows.map(\.model), [nil, "Fable"])
+        let w = s.buckets[0].windows[1]
         XCTAssertEqual(w.kind, .weekly)
         XCTAssertEqual(w.usedPercent, 4.8, accuracy: 0.0001)
         XCTAssertNotNil(w.resetsAt)
